@@ -1163,14 +1163,17 @@ function updateAuthUI() {
 
         container.innerHTML = `
             <div class="user-logged-wrap">
-                <span class="user-profile-badge ${isGoogle ? 'google-badge' : ''}">
+                <span class="user-profile-badge ${isGoogle ? 'google-badge' : ''}" title="로그인된 계정">
                     ${isGoogle ? '<i class="fa-brands fa-google" style="color: #4285F4;"></i>' : '<i class="fa-solid fa-user"></i>'}
                     <strong>${currentUser.name || currentUser.username}</strong>
                     ${userTag ? `<small style="opacity: 0.85; margin-left: 2px;">(${userTag})</small>` : ''}
                 </span>
+                <button id="btnOpenEditProfile" class="btn-profile-edit" title="내 프로필 및 여행 취향 수정">
+                    <i class="fa-solid fa-user-pen"></i> <span>프로필 수정</span>
+                </button>
                 ${isAdmin ? `
                     <button id="btnOpenAdminStats" class="btn-admin-dash-btn">
-                        <i class="fa-solid fa-chart-pie"></i> 사용자 통계
+                        <i class="fa-solid fa-chart-pie"></i> <span>사용자 통계</span>
                     </button>
                 ` : ''}
                 <button id="btnLogout" class="btn-logout" title="로그아웃">
@@ -1179,6 +1182,9 @@ function updateAuthUI() {
             </div>
         `;
 
+        document.getElementById('btnOpenEditProfile')?.addEventListener('click', () => {
+            openOnboardingModal(currentUser, true);
+        });
         document.getElementById('btnOpenAdminStats')?.addEventListener('click', openAdminStatsModal);
         document.getElementById('btnLogout')?.addEventListener('click', handleLogout);
     }
@@ -1506,13 +1512,33 @@ async function fallbackGooglePrompt() {
     });
 }
 
+let isOnboardingEditMode = false;
+
 /**
- * 온보딩 및 사용 가이드 모달 제어
+ * 온보딩 및 프로필 수정 모달 제어
  */
-function openOnboardingModal(user) {
+function openOnboardingModal(user, isEditMode = false) {
     const modal = document.getElementById('onboardingModal');
     if (!modal) return;
     modal.classList.remove('hidden');
+    isOnboardingEditMode = isEditMode;
+
+    const modalTitle = document.getElementById('obModalTitle');
+    const modalSub = document.getElementById('obModalSub');
+    const submitBtnText = document.getElementById('btnSubmitOnboardingText');
+    const guideSection = document.querySelector('.onboarding-guide-section');
+
+    if (isEditMode) {
+        if (modalTitle) modalTitle.innerHTML = '<i class="fa-solid fa-user-pen" style="color:#ea580c;"></i> 내 여행자 프로필 & 취향 수정';
+        if (modalSub) modalSub.textContent = '프로필 정보와 선호 테마를 변경하시면 맞춤 큐레이션 점수가 즉시 재산출됩니다.';
+        if (submitBtnText) submitBtnText.textContent = '변경사항 저장하기';
+        if (guideSection) guideSection.style.display = 'none';
+    } else {
+        if (modalTitle) modalTitle.innerHTML = '🍊 제주 스마트 큐레이터 첫 방문을 환영합니다!';
+        if (modalSub) modalSub.textContent = '회원 가입이 완료되었습니다. 나만의 여행 취향을 설정하고 30초 핵심 가이드를 확인해보세요.';
+        if (submitBtnText) submitBtnText.textContent = '맞춤 제주 여행 시작하기';
+        if (guideSection) guideSection.style.display = 'block';
+    }
 
     if (user) {
         const nameInput = document.getElementById('obName');
@@ -1577,7 +1603,12 @@ async function handleOnboardingSubmit(e) {
             updateAuthUI();
             closeOnboardingModal();
             syncUserPreferencesToSidebar(currentUser);
-            alert(`🍊 ${currentUser.name}님을 위한 실시간 맞춤 여행 큐레이션이 준비되었습니다!`);
+            renderDashboard();
+            if (isOnboardingEditMode) {
+                alert(`🍊 ${currentUser.name}님의 프로필 및 선호 테마가 성공적으로 수정되었습니다!`);
+            } else {
+                alert(`🍊 ${currentUser.name}님을 위한 실시간 맞춤 여행 큐레이션이 준비되었습니다!`);
+            }
         } else {
             alert(data.error || '프로필 저장에 실패했습니다.');
         }

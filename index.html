@@ -527,8 +527,8 @@
         <div class="modal-card onboarding-modal-card">
             <div class="modal-header onboarding-modal-header">
                 <div>
-                    <h3>🍊 제주 스마트 큐레이터 첫 방문을 환영합니다!</h3>
-                    <p class="onboarding-sub">회원 가입이 완료되었습니다. 나만의 여행 취향을 설정하고 30초 핵심 가이드를 확인해보세요.</p>
+                    <h3 id="obModalTitle">🍊 제주 스마트 큐레이터 첫 방문을 환영합니다!</h3>
+                    <p id="obModalSub" class="onboarding-sub">회원 가입이 완료되었습니다. 나만의 여행 취향을 설정하고 30초 핵심 가이드를 확인해보세요.</p>
                 </div>
                 <button id="btnCloseOnboardingModal" class="btn-icon-sm"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -623,8 +623,8 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="btn-primary w-100" style="padding: 14px; font-size: 15px; font-weight: 800; border-radius: 12px; margin-top: 8px;">
-                            <i class="fa-solid fa-compass"></i> 맞춤 제주 여행 시작하기
+                        <button type="submit" id="btnSubmitOnboarding" class="btn-primary w-100" style="padding: 14px; font-size: 15px; font-weight: 800; border-radius: 12px; margin-top: 8px;">
+                            <i class="fa-solid fa-compass"></i> <span id="btnSubmitOnboardingText">맞춤 제주 여행 시작하기</span>
                         </button>
                     </form>
                 </div>
