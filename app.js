@@ -1331,6 +1331,11 @@ async function initGoogleIdentity() {
                 client_id: googleClientId,
                 scope: 'https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid',
                 callback: async (tokenResponse) => {
+                    if (tokenResponse && tokenResponse.error) {
+                        console.error('Google OAuth Error:', tokenResponse.error);
+                        showGoogleOriginHelp(tokenResponse.error);
+                        return;
+                    }
                     if (tokenResponse && tokenResponse.access_token) {
                         try {
                             const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
@@ -1343,6 +1348,10 @@ async function initGoogleIdentity() {
                             fallbackGooglePrompt();
                         }
                     }
+                },
+                error_callback: (err) => {
+                    console.error('Google OAuth2 Error Callback:', err);
+                    showGoogleOriginHelp(err);
                 }
             });
         }
@@ -1351,13 +1360,30 @@ async function initGoogleIdentity() {
     }
 }
 
+function showGoogleOriginHelp(err) {
+    const usePrompt = confirm(
+        "⚠️ Google OAuth 설정 안내\n\n" +
+        "Google Cloud Console에서 [승인된 자바스크립트 원본]에 'http://localhost:3000' 등록이 필요합니다.\n\n" +
+        "지금 바로 본인의 실제 이메일로 1초 간편가입/로그인을 진행하시겠습니까?"
+    );
+    if (usePrompt) {
+        fallbackGooglePrompt();
+    }
+}
+
 /**
  * Google 버튼 클릭 핸들러 (실제 Google OAuth2 팝업 실행)
  */
 async function handleGoogleAuth() {
     if (googleTokenClient) {
-        googleTokenClient.requestAccessToken({ prompt: 'select_account' });
-        return;
+        try {
+            googleTokenClient.requestAccessToken({ prompt: 'select_account' });
+            return;
+        } catch (e) {
+            console.error('Google Auth 실행 에러:', e);
+            fallbackGooglePrompt();
+            return;
+        }
     }
 
     if (window.google?.accounts?.id && googleClientId) {
