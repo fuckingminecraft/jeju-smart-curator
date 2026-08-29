@@ -1390,9 +1390,11 @@ async function loadAndRenderAdminStats() {
 function setupAuthAndAdmin() {
     updateAuthUI();
 
-    // 탭 전환
+    // 탭 전환 및 하단 링크 전환
     document.getElementById('tabBtnLogin')?.addEventListener('click', () => switchAuthTab('login'));
     document.getElementById('tabBtnRegister')?.addEventListener('click', () => switchAuthTab('register'));
+    document.getElementById('linkGoToRegister')?.addEventListener('click', () => switchAuthTab('register'));
+    document.getElementById('linkGoToLogin')?.addEventListener('click', () => switchAuthTab('login'));
 
     // 모달 닫기
     document.getElementById('btnCloseAuthModal')?.addEventListener('click', closeAuthModal);

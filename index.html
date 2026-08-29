@@ -374,13 +374,14 @@
                         <label for="loginPassword">비밀번호</label>
                         <input type="password" id="loginPassword" class="form-control" placeholder="비밀번호 입력" required>
                     </div>
-                    <div class="admin-hint-box">
-                        <small>👑 <strong>관리자 체험 계정</strong>: 아이디 <code>admin</code> / 비밀번호 <code>admin</code></small>
-                    </div>
                     <div id="loginErrorMsg" class="auth-error-msg hidden"></div>
                     <button type="submit" class="btn-primary w-100" style="padding: 12px; font-size: 14px; font-weight: 700;">
                         <i class="fa-solid fa-right-to-bracket"></i> 로그인하기
                     </button>
+                    <div class="auth-switch-link">
+                        <span>처음 방문하셨나요?</span>
+                        <a href="javascript:void(0)" id="linkGoToRegister">간편 회원가입</a>
+                    </div>
                 </form>
 
                 <!-- 2) Register Form -->
@@ -427,6 +428,10 @@
                     <button type="submit" class="btn-primary w-100" style="padding: 12px; font-size: 14px; font-weight: 700;">
                         <i class="fa-solid fa-user-plus"></i> 회원가입 완료
                     </button>
+                    <div class="auth-switch-link">
+                        <span>이미 계정이 있으신가요?</span>
+                        <a href="javascript:void(0)" id="linkGoToLogin">로그인하기</a>
+                    </div>
                 </form>
             </div>
         </div>
