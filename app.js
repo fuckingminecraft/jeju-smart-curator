@@ -799,6 +799,26 @@ function setupEventListeners() {
     document.getElementById('btnRefresh').addEventListener('click', () => {
         updateRealtimeData();
     });
+
+    // 모바일 사이드바 조건 설정 토글 버튼
+    const btnMobileSidebarToggle = document.getElementById('btnMobileSidebarToggle');
+    const sidebarBody = document.getElementById('sidebarBody');
+    const sidebarToggleLabel = document.getElementById('sidebarToggleLabel');
+
+    if (btnMobileSidebarToggle && sidebarBody) {
+        // 모바일 화면에서는 기본적으로 닫힌 상태로 시작 (원클릭으로 열기)
+        if (window.innerWidth <= 768) {
+            sidebarBody.classList.add('collapsed');
+            if (sidebarToggleLabel) sidebarToggleLabel.textContent = '설정 열기';
+        }
+
+        btnMobileSidebarToggle.addEventListener('click', () => {
+            const isCollapsed = sidebarBody.classList.toggle('collapsed');
+            if (sidebarToggleLabel) {
+                sidebarToggleLabel.textContent = isCollapsed ? '설정 열기' : '설정 접기';
+            }
+        });
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -1032,4 +1052,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupEventListeners();
     setupChatbot();
     await updateRealtimeData();
+
+    // 모바일 회전 및 화면 크기 변경 시 지도 리사이징 보정
+    window.addEventListener('resize', () => {
+        if (map) {
+            map.invalidateSize();
+        }
+    });
 });

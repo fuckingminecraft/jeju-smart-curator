@@ -16,15 +16,22 @@
         <!-- Sidebar: User Profile & Simulation Settings -->
         <aside class="sidebar">
             <div class="brand">
-                <span class="brand-icon">🍊</span>
-                <div>
-                    <h2>제주 스마트 큐레이터</h2>
-                    <p class="brand-sub">Real-Time Travel Curator</p>
+                <div class="brand-title-wrap">
+                    <span class="brand-icon">🍊</span>
+                    <div>
+                        <h2>제주 스마트 큐레이터</h2>
+                        <p class="brand-sub">Real-Time Travel Curator</p>
+                    </div>
                 </div>
+                <button id="btnMobileSidebarToggle" class="btn-sidebar-toggle" aria-label="조건 설정 열기/닫기">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span id="sidebarToggleLabel">설정 접기</span>
+                </button>
             </div>
 
-            <div class="sidebar-section">
-                <h3><i class="fa-solid fa-user-gear"></i> 여행자 프로필</h3>
+            <div id="sidebarBody" class="sidebar-body">
+                <div class="sidebar-section">
+                    <h3><i class="fa-solid fa-user-gear"></i> 여행자 프로필</h3>
                 <div class="form-group">
                     <label for="userAge">연령대 선택</label>
                     <select id="userAge" class="form-control">
@@ -111,7 +118,7 @@
                 <button id="btnRefresh" class="btn-primary w-100">
                     <i class="fa-solid fa-arrows-rotate"></i> 실시간 데이터 새로고침
                 </button>
-            </div>
+            </div><!-- /#sidebarBody -->
 
             <div class="sidebar-footer">
                 <small>API: Open-Meteo Satellite · ITS Traffic Matrix · BigData AI</small>
