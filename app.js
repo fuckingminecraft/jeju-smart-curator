@@ -1,0 +1,1035 @@
+/**
+ * 제주 실시간 스마트 관광 큐레이터 (Jeju Smart Travel Curator)
+ * Pure JavaScript Implementation
+ */
+
+// -----------------------------------------------------------------------------
+// 1. 제주 대표 관광지 데이터베이스 (TOURIST_SPOTS)
+// -----------------------------------------------------------------------------
+const TOURIST_SPOTS = [
+    {
+        id: "arte",
+        name: "아르떼뮤지엄 제주",
+        region: "서부(애월/한림)",
+        lat: 33.3982, lon: 126.3533,
+        category: "문화/전시", type: "실내",
+        target_age: [10, 20, 30, 40], target_gender: ["W", "M"],
+        description: "국내 최대 몰입형 미디어아트. 악천후 시 2030 필수 스팟."
+    },
+    {
+        id: "bunker",
+        name: "빛의 벙커",
+        region: "동부(성산/구좌)",
+        lat: 33.4407, lon: 126.8990,
+        category: "문화/전시", type: "실내",
+        target_age: [20, 30, 40, 50, 60], target_gender: ["W", "M"],
+        description: "옛 통신 벙커를 재해석한 예술 공간. 조용하고 쾌적한 실내 관람."
+    },
+    {
+        id: "aquaplanet",
+        name: "아쿠아플라넷 제주",
+        region: "동부(성산/구좌)",
+        lat: 33.4328, lon: 126.9279,
+        category: "체험/테마파크", type: "실내",
+        target_age: [10, 30, 40, 70], target_gender: ["W", "M"],
+        description: "초대형 아쿠아리움. 3040 아이 동반 가족 및 악천후 시 1위."
+    },
+    {
+        id: "saryeoni",
+        name: "사려니숲길",
+        region: "동부(성산/구좌)",
+        lat: 33.4077, lon: 126.6427,
+        category: "자연/힐링", type: "야외",
+        target_age: [40, 50, 60, 70], target_gender: ["W", "M"],
+        description: "피톤치드 삼나무 숲길. 완경사 평탄 코스로 5070 시니어 추천."
+    },
+    {
+        id: "bijarim",
+        name: "비자림",
+        region: "동부(성산/구좌)",
+        lat: 33.4913, lon: 126.8114,
+        category: "자연/힐링", type: "야외",
+        target_age: [30, 40, 50, 60, 70], target_gender: ["W", "M"],
+        description: "천년 비자나무 산책로. 봄철 꽃놀이 및 힐링 걷기 코스."
+    },
+    {
+        id: "hyeopjae",
+        name: "협재·금능 해수욕장",
+        region: "서부(애월/한림)",
+        lat: 33.3938, lon: 126.2396,
+        category: "해변/포토존", type: "야외",
+        target_age: [10, 20, 30], target_gender: ["W", "M"],
+        description: "에메랄드빛 해변과 비양도 뷰. 맑은 날 2030 대표 포토스팟."
+    },
+    {
+        id: "handam",
+        name: "애월 한담해변 카페거리",
+        region: "서부(애월/한림)",
+        lat: 33.4614, lon: 126.3108,
+        category: "카페/맛집", type: "실내/야외",
+        target_age: [20, 30], target_gender: ["W"],
+        description: "일몰 명소 오션뷰 카페 밀집지. 2030 여성 선호도 1위."
+    },
+    {
+        id: "camellia",
+        name: "카멜리아 힐",
+        region: "남부(서귀포/중문)",
+        lat: 33.2892, lon: 126.3700,
+        category: "자연/힐링", type: "야외",
+        target_age: [20, 30, 50, 60], target_gender: ["W"],
+        description: "동백 및 계절 꽃 정원. 봄·겨울철 여성 및 5060 나들이 명소."
+    },
+    {
+        id: "jusangjeolli",
+        name: "중문 주상절리대",
+        region: "남부(서귀포/중문)",
+        lat: 33.2448, lon: 126.4255,
+        category: "자연/힐링", type: "야외",
+        target_age: [40, 50, 60, 70], target_gender: ["M", "W"],
+        description: "웅장한 해안 절경. 4050 부모 세대와 함께하는 필수 코스."
+    },
+    {
+        id: "yeongsil",
+        name: "한라산 영실코스",
+        region: "산간/중산간",
+        lat: 33.3563, lon: 126.4950,
+        category: "등산/자연", type: "야외",
+        target_age: [30, 40, 50, 60], target_gender: ["M"],
+        description: "백록담 조망과 병풍바위. 기상 악화 및 결빙 시 실시간 통제 주의."
+    },
+    {
+        id: "museum",
+        name: "국립제주박물관",
+        region: "제주시내(북부)",
+        lat: 33.5135, lon: 126.5544,
+        category: "문화/전시", type: "실내",
+        target_age: [10, 40, 60, 70], target_gender: ["M", "W"],
+        description: "제주 탐라 역사와 문화. 비/눈 오는 날 여유로운 실내 명소."
+    },
+    {
+        id: "dongmun",
+        name: "동문재래시장 (야시장)",
+        region: "제주시내(북부)",
+        lat: 33.5126, lon: 126.5282,
+        category: "쇼핑/먹거리", type: "실내",
+        target_age: [10, 20, 30, 40, 50], target_gender: ["M", "W"],
+        description: "제주 먹거리와 특산품. 전 연령층 야간 집중 방문지."
+    },
+    {
+        id: "snoopy",
+        name: "스누피가든",
+        region: "동부(성산/구좌)",
+        lat: 33.4358, lon: 126.7797,
+        category: "체험/테마파크", type: "실내/야외",
+        target_age: [10, 20, 30], target_gender: ["W"],
+        description: "스누피 테마 가든. 2030 여성 및 감성 사진 촬영 명소."
+    },
+    {
+        id: "shinhwa",
+        name: "신화월드 테마파크",
+        region: "남부(서귀포/중문)",
+        lat: 33.3073, lon: 126.3168,
+        category: "체험/테마파크", type: "실내/야외",
+        target_age: [10, 30, 40], target_gender: ["M", "W"],
+        description: "복합 테마 어트랙션. 5월 가정의 달 및 방학 시즌 가족 추천."
+    },
+    {
+        id: "seongsan",
+        name: "성산일출봉",
+        region: "동부(성산/구좌)",
+        lat: 33.4584, lon: 126.9425,
+        category: "자연/힐링", type: "야외",
+        target_age: [10, 20, 30, 40, 50, 60], target_gender: ["W", "M"],
+        description: "유네스코 세계자연유산. 제주 대표 일출 명소, 정상까지 약 30분 소요."
+    },
+    {
+        id: "seopji",
+        name: "섭지코지",
+        region: "동부(성산/구좌)",
+        lat: 33.4241, lon: 126.9293,
+        category: "해변/포토존", type: "야외",
+        target_age: [20, 30, 40, 50], target_gender: ["W", "M"],
+        description: "성산일출봉 조망의 해안 산책로. 유채꽃과 등대 포토존이 유명."
+    },
+    {
+        id: "udo",
+        name: "우도",
+        region: "동부(성산/구좌)",
+        lat: 33.5030, lon: 126.9521,
+        category: "자연/힐링", type: "야외",
+        target_age: [10, 20, 30, 40], target_gender: ["W", "M"],
+        description: "에메랄드빛 바다의 섬 속 섬. 땅콩 아이스크림, 자전거 투어 인기."
+    },
+    {
+        id: "manjang",
+        name: "만장굴",
+        region: "동부(성산/구좌)",
+        lat: 33.5275, lon: 126.7715,
+        category: "자연/힐링", type: "실내",
+        target_age: [10, 20, 30, 40, 50, 60], target_gender: ["W", "M"],
+        description: "세계 최장 용암동굴. 여름철 시원한 천연 냉방 명소(13℃ 유지)."
+    },
+    {
+        id: "cheonjiyeon",
+        name: "천지연폭포",
+        region: "남부(서귀포/중문)",
+        lat: 33.2471, lon: 126.5546,
+        category: "자연/힐링", type: "야외",
+        target_age: [30, 40, 50, 60, 70], target_gender: ["W", "M"],
+        description: "서귀포 시내 3대 폭포 중 하나. 야간 조명 산책로 인기."
+    },
+    {
+        id: "jeongbang",
+        name: "정방폭포",
+        region: "남부(서귀포/중문)",
+        lat: 33.2443, lon: 126.5716,
+        category: "자연/힐링", type: "야외",
+        target_age: [20, 30, 40, 50, 60], target_gender: ["W", "M"],
+        description: "아시아 유일 바다로 떨어지는 폭포. 웅장한 23m 수직 낙하."
+    },
+    {
+        id: "osulloc",
+        name: "오설록 티뮤지엄",
+        region: "서부(애월/한림)",
+        lat: 33.3065, lon: 126.2893,
+        category: "카페/맛집", type: "실내/야외",
+        target_age: [20, 30, 40, 50], target_gender: ["W"],
+        description: "제주 녹차밭 전경과 무료 시음. 한라봉·녹차 디저트 맛집."
+    },
+    {
+        id: "hallim",
+        name: "한림공원",
+        region: "서부(애월/한림)",
+        lat: 33.3800, lon: 126.2400,
+        category: "자연/힐링", type: "실내/야외",
+        target_age: [10, 30, 40, 50, 60, 70], target_gender: ["W", "M"],
+        description: "9개 테마 정원 + 협재굴·쌍용굴. 전 연령 즐길 수 있는 종합 관광지."
+    },
+    {
+        id: "ihotewoo",
+        name: "이호테우 해수욕장",
+        region: "제주시내(북부)",
+        lat: 33.4978, lon: 126.4533,
+        category: "해변/포토존", type: "야외",
+        target_age: [10, 20, 30], target_gender: ["W", "M"],
+        description: "빨강·하양 조랑말 등대가 상징. 제주공항에서 10분, 일몰 포토존."
+    },
+    {
+        id: "folk_village",
+        name: "제주민속촌",
+        region: "남부(서귀포/중문)",
+        lat: 33.3225, lon: 126.8430,
+        category: "문화/전시", type: "야외",
+        target_age: [10, 40, 50, 60, 70], target_gender: ["W", "M"],
+        description: "제주 전통 초가마을 재현. 체험·전시·전통공연으로 가족 관광 추천."
+    },
+    {
+        id: "yongmeori",
+        name: "용머리해안",
+        region: "남부(서귀포/중문)",
+        lat: 33.2367, lon: 126.3116,
+        category: "자연/힐링", type: "야외",
+        target_age: [20, 30, 40, 50], target_gender: ["W", "M"],
+        description: "수천만 년 퇴적암 절벽 해안 산책. 파도·조수에 따라 입장 제한."
+    }
+];
+
+// -----------------------------------------------------------------------------
+// 2. 실시간 데이터 수집 및 상태 관리
+// -----------------------------------------------------------------------------
+let currentWeather = {
+    source: "기상청 API 허브 (종관기상 ASOS)",
+    obsTime: "",
+    temp: 24.0,
+    rain: 0.0,
+    wind: 3.2,
+    humidity: 70.0,
+    cloudTotal: 3,
+    cloudStatus: "맑음",
+    condition: "맑음",
+    stations: {}
+};
+
+let currentTraffic = {
+    source: "제주 교통정보 모니터링",
+    roads: {
+        "서부(애월/한림)": { road: "일주서로/평화로", speed: 28, status: "서행", score: 65 },
+        "동부(성산/구좌)": { road: "번영로/일주동로", speed: 58, status: "원활", score: 90 },
+        "남부(서귀포/중문)": { road: "중문관광로/516로", speed: 52, status: "원활", score: 85 },
+        "제주시내(북부)": { road: "중앙로/공항로", speed: 18, status: "정체", score: 45 },
+        "산간/중산간": { road: "1100도로/산록서로", speed: 45, status: "원활", score: 80 }
+    }
+};
+
+function getRealtimeCongestion() {
+    const hour = new Date().getHours();
+    if (hour >= 11 && hour <= 15) {
+        return {
+            "서부(애월/한림)": { level: "매우혼잡", score: 40, wait_time: "30분 이상" },
+            "동부(성산/구좌)": { level: "보통", score: 75, wait_time: "10분 내외" },
+            "남부(서귀포/중문)": { level: "여유", score: 90, wait_time: "원활" },
+            "제주시내(북부)": { level: "혼잡", score: 50, wait_time: "20분 내외" },
+            "산간/중산간": { level: "여유", score: 85, wait_time: "원활" }
+        };
+    } else {
+        return {
+            "서부(애월/한림)": { level: "보통", score: 70, wait_time: "10분 내외" },
+            "동부(성산/구좌)": { level: "여유", score: 85, wait_time: "원활" },
+            "남부(서귀포/중문)": { level: "여유", score: 90, wait_time: "원활" },
+            "제주시내(북부)": { level: "보통", score: 65, wait_time: "15분 내외" },
+            "산간/중산간": { level: "여유", score: 95, wait_time: "원활" }
+        };
+    }
+}
+
+/**
+ * 기상청 API 허브 실시간 관측 데이터 수집
+ */
+async function fetchRealtimeWeather() {
+    // 1) 로컬 Node.js 서버의 기상청 API 허브 엔드포인트(/api/weather) 호출
+    try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 4000);
+        const res = await fetch('/api/weather', { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (res.ok) {
+            const data = await res.json();
+            if (data && data.temp !== undefined) {
+                return {
+                    source: data.source || "기상청 API 허브 (ASOS)",
+                    obsTime: data.obsTime || "",
+                    temp: parseFloat(data.temp),
+                    rain: parseFloat(data.rain || 0),
+                    wind: parseFloat(data.wind || 0),
+                    humidity: parseFloat(data.humidity || 70),
+                    cloudTotal: data.cloudTotal !== undefined ? data.cloudTotal : 3,
+                    cloudStatus: data.cloudStatus || "맑음",
+                    condition: data.condition || "맑음",
+                    stations: data.stations || {}
+                };
+            }
+        }
+    } catch (e) {
+        // 서버 비가동 또는 file:// 직접 열기 시 다음 단계로 진행
+    }
+
+    // 2) 대체 위성 API (Open-Meteo) Fallback
+    try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=33.4996&longitude=126.5312&current=temperature_2m,relative_humidity_2m,precipitation,cloud_cover,wind_speed_10m,weather_code&timezone=Asia%2FTokyo";
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (res.ok) {
+            const data = await res.json();
+            const current = data.current || {};
+            const temp = current.temperature_2m ?? 24.0;
+            const hum = current.relative_humidity_2m ?? 70.0;
+            const rain = current.precipitation ?? 0.0;
+            const wind = current.wind_speed_10m ?? 3.2;
+            const cloudPct = current.cloud_cover ?? 30; // 0~100%
+            const cloudTotal = Math.round(cloudPct / 10); // 0~10할
+            const wcode = current.weather_code ?? 0;
+
+            let cloudStatus = cloudTotal >= 9 ? "흐림" : (cloudTotal >= 6 ? "구름많음" : "맑음");
+            let condition = cloudStatus;
+            if (rain > 0 || (wcode >= 51 && wcode <= 67)) {
+                condition = "비/호우";
+            } else if (wind >= 14.0 || wcode >= 95) {
+                condition = "강풍/태풍";
+            } else if (wcode >= 71 && wcode <= 77) {
+                condition = "대설/결빙";
+            }
+
+            return {
+                source: "실시간 위성 기상 API",
+                obsTime: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }),
+                temp: parseFloat(temp.toFixed(1)),
+                rain: parseFloat(rain.toFixed(1)),
+                wind: parseFloat(wind.toFixed(1)),
+                humidity: parseFloat(hum.toFixed(1)),
+                cloudTotal,
+                cloudStatus,
+                condition,
+                stations: {}
+            };
+        }
+    } catch (err) {
+        console.warn("Real-time weather API fetch fallback:", err);
+    }
+
+    return {
+        source: "기상 시뮬레이터 (오프라인 모드)",
+        obsTime: "",
+        temp: 24.0,
+        rain: 0.0,
+        wind: 3.2,
+        humidity: 65.0,
+        cloudTotal: 2,
+        cloudStatus: "맑음",
+        condition: "맑음",
+        stations: {}
+    };
+}
+
+// -----------------------------------------------------------------------------
+// 3. 쾌적도 연산 엔진 (Comfort Scoring Engine)
+// -----------------------------------------------------------------------------
+const REGION_STATION_MAP = {
+    "제주시내(북부)": "184",
+    "서부(애월/한림)": "185",
+    "동부(성산/구좌)": "188",
+    "남부(서귀포/중문)": "189"
+};
+
+function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAge, userGender) {
+    const region = spot.region;
+    const tInfo = trafficData.roads[region] || { score: 70 };
+    const cInfo = congestionData[region] || { score: 70 };
+
+    // 권역별 개별 기상관측소 데이터가 있으면 해당 권역 날씨 우선 적용
+    let cond = weatherInfo.condition;
+    const targetStn = REGION_STATION_MAP[region];
+    if (targetStn && weatherInfo.stations && weatherInfo.stations[targetStn]) {
+        cond = weatherInfo.stations[targetStn].condition;
+    }
+
+    let wScore = 0;
+    if (["비/호우", "강풍/태풍", "대설/결빙"].includes(cond)) {
+        wScore = spot.type === "실내" ? 95 : (spot.type === "실내/야외" ? 65 : 25);
+    } else {
+        wScore = spot.type === "야외" ? 95 : 80;
+    }
+
+    const tScore = tInfo.score;
+    const cScore = cInfo.score;
+
+    const ageBonus = spot.target_age.includes(userAge) ? 10 : 0;
+    const genderBonus = spot.target_gender.includes(userGender) ? 5 : 0;
+    const matchScore = ageBonus + genderBonus;
+
+    // 가중치: 날씨 35% + 교통 25% + 혼잡도 25% + 인구통계 15%
+    const total = Math.round(Math.min(100, (wScore * 0.35) + (tScore * 0.25) + (cScore * 0.25) + matchScore));
+
+    return {
+        total,
+        wScore,
+        tScore,
+        cScore,
+        matchScore
+    };
+}
+
+// -----------------------------------------------------------------------------
+// 4. Leaflet 지도 및 UI 렌더링
+// -----------------------------------------------------------------------------
+let map = null;
+let markersLayer = null;
+
+/**
+ * 점수 구간별 CSS 클래스 반환 (점수가 높을수록 초록색)
+ * 85점 이상: 진한 초록 / 75~84점: 밝은 초록 / 60~74점: 주황 / 60점 미만: 회색
+ */
+function getScoreTier(score) {
+    if (score >= 85) return 'score-tier-highest';
+    if (score >= 75) return 'score-tier-high';
+    if (score >= 60) return 'score-tier-mid';
+    return 'score-tier-low';
+}
+
+function initMap() {
+    if (map) return;
+    map = L.map('jejuMap').setView([33.38, 126.55], 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    markersLayer = L.layerGroup().addTo(map);
+}
+
+function updateMapMarkers(spotsWithScores) {
+    if (!markersLayer) return;
+    markersLayer.clearLayers();
+
+    spotsWithScores.forEach((spot, idx) => {
+        const tier = getScoreTier(spot.comfort.total);
+        const scoreColor = spot.comfort.total >= 85 ? '#15803d' : (spot.comfort.total >= 75 ? '#16a34a' : (spot.comfort.total >= 60 ? '#d97706' : '#64748b'));
+        
+        const customIcon = L.divIcon({
+            className: `custom-map-marker ${tier}`,
+            html: `<span>${spot.comfort.total}</span>`,
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
+            popupAnchor: [0, -16]
+        });
+
+        const marker = L.marker([spot.lat, spot.lon], { icon: customIcon });
+        
+        const spotImgUrl = `/api/spot-image?id=${encodeURIComponent(spot.id || '')}&name=${encodeURIComponent(spot.name)}`;
+        const naverSearchUrl = `https://search.naver.com/search.naver?query=${encodeURIComponent(spot.name + ' 제주')}`;
+
+        const popupContent = `
+            <div class="popup-card">
+                <div class="popup-img-wrap">
+                    <img src="${spotImgUrl}" alt="${spot.name}" class="popup-img" loading="lazy">
+                </div>
+                <div class="popup-body">
+                    <div style="font-size: 11px; color: ${scoreColor}; font-weight: 800;">추천 ${idx + 1}위 · 쾌적도 ${spot.comfort.total}점</div>
+                    <strong class="popup-title">${spot.name}</strong>
+                    <div class="popup-meta">${spot.region} · ${spot.category} (${spot.type})</div>
+                    <p class="popup-desc">${spot.description}</p>
+                    <a href="${naverSearchUrl}" target="_blank" rel="noopener" class="popup-naver-link">
+                        <span style="font-size:13px;margin-right:3px;">🟢</span> 네이버에서 자세히 보기 →
+                    </a>
+                </div>
+            </div>
+        `;
+        
+        marker.bindPopup(popupContent, { className: 'custom-popup', maxWidth: 280, minWidth: 240 });
+        marker.on('click', () => {
+            highlightCard(spot.name);
+        });
+
+        markersLayer.addLayer(marker);
+    });
+}
+
+function highlightCard(spotName) {
+    const cards = document.querySelectorAll('.spot-card');
+    cards.forEach(card => {
+        if (card.dataset.spotName === spotName) {
+            card.classList.add('active-highlight');
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(() => card.classList.remove('active-highlight'), 2000);
+        }
+    });
+}
+
+// -----------------------------------------------------------------------------
+// 5. 전체 UI 업데이트 및 큐레이션 컨트롤러
+// -----------------------------------------------------------------------------
+function renderDashboard() {
+    // 1) 날씨 UI 업데이트
+    const sourceLabel = currentWeather.obsTime ? `${currentWeather.source} (${currentWeather.obsTime})` : currentWeather.source;
+    document.getElementById('weatherSource').textContent = sourceLabel;
+    document.getElementById('weatherTemp').textContent = currentWeather.temp.toFixed(1);
+    
+    const humEl = document.getElementById('weatherHumidity');
+    if (humEl) humEl.textContent = `${(currentWeather.humidity || 70).toFixed(0)} %`;
+
+    const cloudEl = document.getElementById('weatherCloud');
+    if (cloudEl) {
+        const cVal = currentWeather.cloudTotal !== undefined ? currentWeather.cloudTotal : 3;
+        const cStatus = currentWeather.cloudStatus || (cVal >= 9 ? "흐림" : (cVal >= 6 ? "구름많음" : "맑음"));
+        cloudEl.textContent = `${cVal}/10할 (${cStatus})`;
+    }
+
+    const weatherPill = document.getElementById('weatherPill');
+    weatherPill.textContent = currentWeather.condition;
+    weatherPill.className = 'weather-pill';
+
+    // 날씨 상태에 맞춘 애니메이션 GIF 연동 (animation/ 디렉터리)
+    const animImg = document.getElementById('weatherAnimGif');
+    if (animImg) {
+        if (currentWeather.condition === "비/호우" || currentWeather.rain > 0) {
+            animImg.src = "animation/rainny.gif";
+            animImg.alt = "비 애니메이션";
+        } else if (currentWeather.condition === "흐림" || currentWeather.condition === "구름많음" || (currentWeather.cloudTotal && currentWeather.cloudTotal >= 6)) {
+            animImg.src = "animation/clouds.gif";
+            animImg.alt = "구름 애니메이션";
+        } else {
+            animImg.src = "animation/sunny.gif";
+            animImg.alt = "맑음 애니메이션";
+        }
+    }
+
+    const weatherImpact = document.getElementById('weatherImpact');
+    if (["비/호우", "대설/결빙"].includes(currentWeather.condition)) {
+        weatherPill.classList.add('rain');
+        weatherImpact.textContent = '실내 명소 적극 추천';
+    } else if (currentWeather.condition === "강풍/태풍") {
+        weatherPill.classList.add('wind');
+        weatherImpact.textContent = '해안가/산간 주의';
+    } else if (["구름많음", "흐림"].includes(currentWeather.condition)) {
+        weatherImpact.textContent = '야외/실내 활동 원활';
+    } else {
+        weatherImpact.textContent = '야외 활동 최적화';
+    }
+
+    // 2) 권역별 교통 및 혼잡도 데이터 처리
+    const congestion = getRealtimeCongestion();
+    const regionGrid = document.getElementById('regionStatusGrid');
+    if (regionGrid) {
+        regionGrid.innerHTML = '';
+        Object.keys(currentTraffic.roads).forEach(reg => {
+            const road = currentTraffic.roads[reg];
+            const cong = congestion[reg] || { level: '보통', wait_time: '-' };
+
+            const card = document.createElement('div');
+            card.className = 'region-chip-card';
+            
+            let trafficBadgeColor = road.status === '원활' ? 'green' : (road.status === '서행' ? 'yellow' : 'red');
+            let congBadgeColor = cong.level === '여유' ? 'green' : (cong.level === '보통' ? 'yellow' : 'red');
+
+            card.innerHTML = `
+                <div class="region-name">${reg}</div>
+                <div class="region-road">${road.road} (${road.speed}km/h)</div>
+                <div class="region-badges">
+                    <span class="status-badge ${trafficBadgeColor}">교통 ${road.status}</span>
+                    <span class="status-badge ${congBadgeColor}">혼잡 ${cong.level}</span>
+                </div>
+            `;
+            regionGrid.appendChild(card);
+        });
+    }
+
+    // 3) 사용자 입력 수집
+    const userAge = parseInt(document.getElementById('userAge').value, 10);
+    const userGender = document.querySelector('input[name="userGender"]:checked').value;
+    
+    // 테마 체크박스 선택값
+    const selectedThemes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked'))
+        .map(cb => cb.value);
+
+    // 필터 드롭다운 값
+    const regionFilter = document.getElementById('regionFilter').value;
+    const typeFilter = document.getElementById('typeFilter').value;
+    const sortFilter = document.getElementById('sortFilter').value;
+    const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+
+    // 4) 관광지 쾌적도 연산 & 필터링
+    let evaluatedSpots = TOURIST_SPOTS.map(spot => {
+        const comfort = calculateComfort(spot, currentWeather, currentTraffic, congestion, userAge, userGender);
+        return { ...spot, comfort };
+    });
+
+    // 테마 필터 (선택된 테마가 없으면 전체 표시, 있으면 해당 카테고리만 포함)
+    if (selectedThemes.length > 0) {
+        evaluatedSpots = evaluatedSpots.filter(spot => selectedThemes.includes(spot.category));
+    }
+
+    // 권역 필터
+    if (regionFilter !== 'ALL') {
+        evaluatedSpots = evaluatedSpots.filter(spot => spot.region === regionFilter);
+    }
+
+    // 실내/야외 타입 필터
+    if (typeFilter !== 'ALL') {
+        evaluatedSpots = evaluatedSpots.filter(spot => spot.type === typeFilter);
+    }
+
+    // 검색어 필터
+    if (searchQuery) {
+        evaluatedSpots = evaluatedSpots.filter(spot => 
+            spot.name.toLowerCase().includes(searchQuery) ||
+            spot.region.toLowerCase().includes(searchQuery) ||
+            spot.description.toLowerCase().includes(searchQuery) ||
+            spot.category.toLowerCase().includes(searchQuery)
+        );
+    }
+
+    // 정렬
+    if (sortFilter === 'score') {
+        evaluatedSpots.sort((a, b) => b.comfort.total - a.comfort.total);
+    } else if (sortFilter === 'name') {
+        evaluatedSpots.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    }
+
+    // 5) 결과 렌더링
+    document.getElementById('spotsCount').textContent = evaluatedSpots.length;
+    document.getElementById('recHeadline').textContent = `${userAge}대 ${userGender === 'W' ? '여성' : '남성'} 맞춤 큐레이션`;
+
+    const spotsContainer = document.getElementById('spotsContainer');
+    spotsContainer.innerHTML = '';
+
+    if (evaluatedSpots.length === 0) {
+        spotsContainer.innerHTML = `
+            <div style="text-align: center; padding: 40px 20px; background: white; border-radius: 10px; border: 1px solid #e2e8f0; color: #64748b;">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size: 28px; color: #f59e0b; margin-bottom: 8px;"></i>
+                <p>선택하신 조건(테마, 권역, 실내외 등)에 일치하는 관광지가 없습니다.</p>
+                <small>필터 조건을 변경하거나 검색어를 초기화해 보세요.</small>
+            </div>
+        `;
+    } else {
+        evaluatedSpots.forEach((spot, index) => {
+            const card = document.createElement('div');
+            const tier = getScoreTier(spot.comfort.total);
+            card.className = `spot-card ${tier}`;
+            card.dataset.spotName = spot.name;
+
+            const typeClass = spot.type === '실내' ? 'indoor' : (spot.type === '야외' ? 'outdoor' : 'mixed');
+            const targetAges = spot.target_age.map(a => `${a}대`).join(', ');
+
+            card.innerHTML = `
+                <div class="spot-card-top">
+                    <div class="spot-title-area">
+                        <div class="spot-title-row">
+                            <span class="spot-name">#${index + 1} ${spot.name}</span>
+                            <span class="spot-category">${spot.category}</span>
+                            <span class="spot-type-tag ${typeClass}">${spot.type}</span>
+                        </div>
+                        <div class="spot-region">
+                            <i class="fa-solid fa-location-dot"></i> ${spot.region}
+                        </div>
+                    </div>
+                    <div class="spot-score-box ${tier}">
+                        <span class="score-number">${spot.comfort.total}</span>
+                        <span class="score-unit">점</span>
+                    </div>
+                </div>
+                <p class="spot-desc">${spot.description}</p>
+                <div class="spot-breakdown-bar">
+                    <div class="breakdown-item">
+                        <span>날씨적합</span> <b>${spot.comfort.wScore}점</b>
+                    </div>
+                    <div class="breakdown-item">
+                        <span>도로교통</span> <b>${spot.comfort.tScore}점</b>
+                    </div>
+                    <div class="breakdown-item">
+                        <span>쾌적혼잡</span> <b>${spot.comfort.cScore}점</b>
+                    </div>
+                    <div class="breakdown-item">
+                        <span class="target-badge">타깃: ${targetAges} (${spot.target_gender.join('/')})</span>
+                    </div>
+                </div>
+            `;
+
+            // 클릭 시 지도 해당 위치로 이동 및 팝업 열기
+            card.addEventListener('click', () => {
+                if (map) {
+                    map.flyTo([spot.lat, spot.lon], 12, { duration: 1 });
+                    markersLayer.eachLayer(marker => {
+                        const pos = marker.getLatLng();
+                        if (Math.abs(pos.lat - spot.lat) < 0.001 && Math.abs(pos.lng - spot.lon) < 0.001) {
+                            marker.openPopup();
+                        }
+                    });
+                }
+            });
+
+            spotsContainer.appendChild(card);
+        });
+    }
+
+    // 지도 마커 동기화
+    updateMapMarkers(evaluatedSpots);
+}
+
+// -----------------------------------------------------------------------------
+// 6. 이벤트 리스너 및 초기화
+// -----------------------------------------------------------------------------
+async function updateRealtimeData() {
+    const dataMode = document.getElementById('dataMode').value;
+    const now = new Date();
+    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+
+    if (dataMode === 'api') {
+        document.getElementById('lastUpdated').textContent = `실시간 연동 (${timeStr})`;
+        currentWeather = await fetchRealtimeWeather();
+    } else {
+        // 수동 시뮬레이션 모드 값 반영
+        const simCondition = document.getElementById('simCondition').value;
+        const simTemp = parseFloat(document.getElementById('simTemp').value);
+        
+        currentWeather = {
+            source: "기상/교통 수동 시뮬레이터",
+            temp: simTemp,
+            rain: simCondition === "비/호우" ? 5.0 : 0.0,
+            wind: simCondition === "강풍/태풍" ? 16.5 : 3.0,
+            cloudTotal: simCondition === "흐림" ? 9 : (simCondition === "구름많음" ? 7 : 2),
+            cloudStatus: simCondition,
+            condition: simCondition,
+            humidity: 65.0,
+            stations: {}
+        };
+        document.getElementById('lastUpdated').textContent = `시뮬레이션 모드 (${timeStr})`;
+    }
+
+    renderDashboard();
+}
+
+function setupEventListeners() {
+    // 여행자 프로필 변경
+    document.getElementById('userAge').addEventListener('change', renderDashboard);
+    document.querySelectorAll('input[name="userGender"]').forEach(radio => {
+        radio.addEventListener('change', renderDashboard);
+    });
+
+    // 테마 체크박스 클릭 토글
+    document.querySelectorAll('#themeFilterContainer .checkbox-chip').forEach(chip => {
+        const checkbox = chip.querySelector('input[type="checkbox"]');
+        checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+                chip.classList.add('selected');
+            } else {
+                chip.classList.remove('selected');
+            }
+            renderDashboard();
+        });
+    });
+
+    // 필터 및 검색
+    document.getElementById('regionFilter').addEventListener('change', renderDashboard);
+    document.getElementById('typeFilter').addEventListener('change', renderDashboard);
+    document.getElementById('sortFilter').addEventListener('change', renderDashboard);
+    document.getElementById('searchInput').addEventListener('input', renderDashboard);
+
+    // 데이터 모드 변경
+    document.getElementById('dataMode').addEventListener('change', (e) => {
+        const isSim = e.target.value === 'sim';
+        const simControls = document.getElementById('simControls');
+        if (isSim) {
+            simControls.classList.remove('hidden');
+        } else {
+            simControls.classList.add('hidden');
+        }
+        updateRealtimeData();
+    });
+
+    // 시뮬레이션 슬라이더 및 선택박스
+    document.getElementById('simCondition').addEventListener('change', updateRealtimeData);
+    document.getElementById('simTemp').addEventListener('input', (e) => {
+        document.getElementById('simTempLabel').textContent = parseFloat(e.target.value).toFixed(1);
+        updateRealtimeData();
+    });
+
+    // 새로고침 버튼
+    document.getElementById('btnRefresh').addEventListener('click', () => {
+        updateRealtimeData();
+    });
+}
+
+// -----------------------------------------------------------------------------
+// 7. Gemini AI 챗봇 클라이언트 모듈
+// -----------------------------------------------------------------------------
+let chatHistory = [];
+let geminiApiKey = localStorage.getItem('gemini_api_key') || '';
+
+/**
+ * 챗봇 마크다운 텍스트 파서
+ */
+function formatChatMarkdown(text) {
+    if (!text) return '';
+    let html = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+    // 볼드체 **텍스트**
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+    // 리스트 및 문단 처리
+    const lines = html.split('\n');
+    let inList = false;
+    let result = '';
+
+    lines.forEach(line => {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('• ') || trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+            if (!inList) {
+                result += '<ul>';
+                inList = true;
+            }
+            result += `<li>${trimmed.substring(2)}</li>`;
+        } else if (/^\d+\.\s/.test(trimmed)) {
+            if (!inList) {
+                result += '<ol>';
+                inList = true;
+            }
+            result += `<li>${trimmed.replace(/^\d+\.\s/, '')}</li>`;
+        } else {
+            if (inList) {
+                result += '</ul>';
+                inList = false;
+            }
+            if (trimmed.length > 0) {
+                result += `<p>${trimmed}</p>`;
+            }
+        }
+    });
+
+    if (inList) result += '</ul>';
+    return result || `<p>${html}</p>`;
+}
+
+function appendChatMessage(role, content, notice = null) {
+    const container = document.getElementById('chatMessages');
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `chat-msg ${role}`;
+
+    const formattedContent = role === 'bot' ? formatChatMarkdown(content) : `<p>${content}</p>`;
+    const avatar = role === 'bot' ? '<div class="msg-avatar">🍊</div>' : '';
+
+    let noticeHtml = '';
+    if (notice) {
+        noticeHtml = `<div style="margin-top: 8px; font-size: 11px; color: #ea580c; background: #fff7ed; padding: 4px 8px; border-radius: 6px; border: 1px dashed #fed7aa;"><i class="fa-solid fa-circle-info"></i> ${notice}</div>`;
+    }
+
+    msgDiv.innerHTML = `
+        ${avatar}
+        <div class="msg-content">
+            ${formattedContent}
+            ${noticeHtml}
+        </div>
+    `;
+
+    container.appendChild(msgDiv);
+    container.scrollTop = container.scrollHeight;
+}
+
+async function sendChatMessage(messageText) {
+    const text = messageText.trim();
+    if (!text) return;
+
+    // 1) 사용자 메시지 UI 출력
+    appendChatMessage('user', text);
+    chatHistory.push({ role: 'user', content: text });
+
+    // 2) 타이핑 인디케이터 표시
+    const typingIndicator = document.getElementById('chatTyping');
+    typingIndicator.classList.remove('hidden');
+    const container = document.getElementById('chatMessages');
+    container.scrollTop = container.scrollHeight;
+
+    // 3) 현재 실시간 맥락(기상, 사용자 프로필, 큐레이션 순위) 추출
+    const userAge = parseInt(document.getElementById('userAge').value, 10);
+    const userGender = document.querySelector('input[name="userGender"]:checked').value;
+    const selectedThemes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked')).map(cb => cb.value);
+    const topSpots = Array.from(document.querySelectorAll('.spot-card .spot-name')).slice(0, 5).map(el => el.textContent.trim());
+
+    const context = {
+        weather: currentWeather,
+        profile: {
+            age: `${userAge}대`,
+            gender: userGender,
+            themes: selectedThemes
+        },
+        topSpots
+    };
+
+    try {
+        const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                message: text,
+                history: chatHistory,
+                context,
+                apiKey: geminiApiKey
+            })
+        });
+
+        const data = await res.json();
+        typingIndicator.classList.add('hidden');
+
+        if (data.success && data.reply) {
+            appendChatMessage('bot', data.reply, data.notice);
+            chatHistory.push({ role: 'assistant', content: data.reply });
+        } else {
+            appendChatMessage('bot', data.error || '죄송해요, 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+        }
+    } catch (err) {
+        typingIndicator.classList.add('hidden');
+        appendChatMessage('bot', '네트워크 연결 상태를 확인해 주세요. 잠시 후 다시 시도해 주세요.');
+    }
+}
+
+function setupChatbot() {
+    const chatFabBtn = document.getElementById('chatFabBtn');
+    const chatWindow = document.getElementById('chatWindow');
+    const btnCloseChat = document.getElementById('btnCloseChat');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+
+    const apiKeyModal = document.getElementById('apiKeyModal');
+    const btnOpenApiKeyModal = document.getElementById('btnOpenApiKeyModal');
+    const btnCloseApiKeyModal = document.getElementById('btnCloseApiKeyModal');
+    const btnSaveApiKey = document.getElementById('btnSaveApiKey');
+    const btnClearApiKey = document.getElementById('btnClearApiKey');
+    const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+
+    // 저장된 키가 있으면 모달 인풋에 채우기
+    if (geminiApiKey) {
+        geminiApiKeyInput.value = geminiApiKey;
+    }
+
+    // 챗봇 창 열기/닫기 토글
+    chatFabBtn.addEventListener('click', () => {
+        chatWindow.classList.toggle('hidden');
+        if (!chatWindow.classList.contains('hidden')) {
+            chatInput.focus();
+        }
+    });
+
+    btnCloseChat.addEventListener('click', () => {
+        chatWindow.classList.add('hidden');
+    });
+
+    // 퀵 프롬프트 칩 클릭 시 즉시 질문
+    document.querySelectorAll('.chat-quick-chips .chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const prompt = btn.dataset.prompt;
+            if (prompt) {
+                sendChatMessage(prompt);
+            }
+        });
+    });
+
+    // 채팅 폼 전송
+    chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = chatInput.value;
+        if (text.trim()) {
+            chatInput.value = '';
+            sendChatMessage(text);
+        }
+    });
+
+    // API 키 설정 모달
+    btnOpenApiKeyModal.addEventListener('click', () => {
+        geminiApiKeyInput.value = geminiApiKey || '';
+        apiKeyModal.classList.remove('hidden');
+    });
+
+    btnCloseApiKeyModal.addEventListener('click', () => {
+        apiKeyModal.classList.add('hidden');
+    });
+
+    apiKeyModal.addEventListener('click', (e) => {
+        if (e.target === apiKeyModal) {
+            apiKeyModal.classList.add('hidden');
+        }
+    });
+
+    btnSaveApiKey.addEventListener('click', () => {
+        const val = geminiApiKeyInput.value.trim();
+        geminiApiKey = val;
+        if (val) {
+            localStorage.setItem('gemini_api_key', val);
+            alert('Google Gemini API Key가 성공적으로 저장되었습니다! 🍊');
+        } else {
+            localStorage.removeItem('gemini_api_key');
+        }
+        apiKeyModal.classList.add('hidden');
+    });
+
+    btnClearApiKey.addEventListener('click', () => {
+        geminiApiKey = '';
+        geminiApiKeyInput.value = '';
+        localStorage.removeItem('gemini_api_key');
+        alert('API Key가 삭제되었습니다.');
+        apiKeyModal.classList.add('hidden');
+    });
+}
+
+// -----------------------------------------------------------------------------
+// 8. 앱 시작 (Entry Point)
+// -----------------------------------------------------------------------------
+document.addEventListener('DOMContentLoaded', async () => {
+    initMap();
+    setupEventListeners();
+    setupChatbot();
+    await updateRealtimeData();
+});

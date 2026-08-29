@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>제주 실시간 스마트 관광 큐레이터 - 프로젝트 개요서</title>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        :root {
+            --primary: #f97316;
+            --primary-dark: #ea580c;
+            --green: #16a34a;
+            --blue: #2563eb;
+            --bg: #ffffff;
+            --text: #1e293b;
+            --text-sub: #475569;
+            --border: #e2e8f0;
+            --surface: #f8fafc;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Pretendard', -apple-system, sans-serif;
+            color: var(--text);
+            background: var(--bg);
+            line-height: 1.7;
+            font-size: 13px;
+        }
+
+        @page {
+            size: A4;
+            margin: 18mm 16mm 20mm 16mm;
+        }
+
+        @media print {
+            body { font-size: 11px; }
+            .page-break { page-break-before: always; }
+            .no-break { page-break-inside: avoid; }
+            .cover { height: 100vh; }
+        }
+
+        /* ─── Cover Page ─── */
+        .cover {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 90vh;
+            text-align: center;
+            padding: 40px;
+        }
+        .cover-icon { font-size: 80px; margin-bottom: 20px; }
+        .cover h1 {
+            font-size: 32px;
+            font-weight: 900;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+        .cover .subtitle {
+            font-size: 16px;
+            color: var(--text-sub);
+            margin-bottom: 40px;
+        }
+        .cover-meta {
+            font-size: 13px;
+            color: var(--text-sub);
+            line-height: 2;
+        }
+        .cover-meta strong { color: var(--text); }
+        .cover-divider {
+            width: 60px;
+            height: 4px;
+            background: var(--primary);
+            border-radius: 4px;
+            margin: 24px auto;
+        }
+        .cover-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 24px;
+        }
+        .cover-tag {
+            background: #fff7ed;
+            color: var(--primary-dark);
+            border: 1px solid #fed7aa;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        /* ─── Content ─── */
+        .content {
+            max-width: 740px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        h2 {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text);
+            margin: 36px 0 14px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        h2 .num {
+            background: var(--primary);
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        h3 {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin: 20px 0 8px;
+        }
+
+        p { margin: 6px 0; color: var(--text-sub); }
+        p.lead { font-size: 14px; color: var(--text); }
+
+        ul, ol { margin: 6px 0 10px 20px; color: var(--text-sub); }
+        li { margin: 3px 0; }
+        li strong { color: var(--text); }
+
+        /* ─── Tables ─── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0 20px;
+            font-size: 12px;
+        }
+        th {
+            background: #f1f5f9;
+            color: var(--text);
+            font-weight: 700;
+            padding: 8px 10px;
+            text-align: left;
+            border: 1px solid var(--border);
+        }
+        td {
+            padding: 7px 10px;
+            border: 1px solid var(--border);
+            color: var(--text-sub);
+        }
+        tr:nth-child(even) td { background: #fafbfc; }
+
+        /* ─── Code Block ─── */
+        .code-block {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 11.5px;
+            line-height: 1.6;
+            overflow-x: auto;
+            margin: 10px 0 16px;
+            white-space: pre;
+        }
+        .code-block .comment { color: #64748b; }
+        .code-block .keyword { color: #60a5fa; }
+        .code-block .string { color: #fbbf24; }
+        .code-block .value { color: #34d399; }
+
+        /* ─── Info Box ─── */
+        .info-box {
+            border-left: 4px solid var(--primary);
+            background: #fff7ed;
+            padding: 12px 16px;
+            border-radius: 0 8px 8px 0;
+            margin: 14px 0;
+            font-size: 12px;
+            color: var(--text);
+        }
+        .info-box.blue {
+            border-left-color: var(--blue);
+            background: #eff6ff;
+        }
+        .info-box.green {
+            border-left-color: var(--green);
+            background: #f0fdf4;
+        }
+
+        /* ─── Architecture Diagram ─── */
+        .arch-diagram {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 16px 0;
+            text-align: center;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+        .arch-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 8px 0;
+        }
+        .arch-box {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 11px;
+            min-width: 130px;
+            text-align: center;
+        }
+        .arch-box.orange { background: #fff7ed; border: 1.5px solid #fed7aa; color: var(--primary-dark); }
+        .arch-box.blue { background: #eff6ff; border: 1.5px solid #bfdbfe; color: #1d4ed8; }
+        .arch-box.green { background: #f0fdf4; border: 1.5px solid #bbf7d0; color: #15803d; }
+        .arch-box.gray { background: #f1f5f9; border: 1.5px solid #cbd5e1; color: #475569; }
+        .arch-box.purple { background: #faf5ff; border: 1.5px solid #e9d5ff; color: #7c3aed; }
+        .arch-arrow {
+            font-size: 16px;
+            color: #94a3b8;
+            margin: 4px 0;
+        }
+
+        /* ─── File Tree ─── */
+        .file-tree {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 20px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 2;
+            margin: 12px 0;
+        }
+        .file-tree .dir { color: var(--blue); font-weight: 700; }
+        .file-tree .file { color: var(--text-sub); }
+        .file-tree .new { color: var(--green); font-weight: 700; }
+        .file-tree .desc { color: #94a3b8; font-style: italic; }
+
+        /* ─── Score Color Table ─── */
+        .color-demo {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+
+        /* ─── Footer ─── */
+        .footer {
+            margin-top: 40px;
+            padding: 20px 0;
+            border-top: 1px solid var(--border);
+            text-align: center;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════
+     COVER PAGE
+     ═══════════════════════════════════════════════════ -->
+<div class="cover">
+    <div class="cover-icon">🍊</div>
+    <h1>제주 실시간 스마트 관광 큐레이터</h1>
+    <p class="subtitle">Jeju Real-Time Smart Tourism Curator — 프로젝트 전체 개요서</p>
+    <div class="cover-divider"></div>
+    <div class="cover-meta">
+        <strong>프로젝트 유형</strong>: 실시간 빅데이터 융합 관광 추천 웹 애플리케이션<br>
+        <strong>개발 기술</strong>: HTML5 / CSS3 / Vanilla JavaScript (ES6+) / Node.js / Leaflet.js<br>
+        <strong>외부 API</strong>: 기상청 API 허브 (ASOS) · Google Gemini AI<br>
+        <strong>작성일</strong>: 2026년 8월 29일<br>
+    </div>
+    <div class="cover-tags">
+        <span class="cover-tag">실시간 기상 연동</span>
+        <span class="cover-tag">AI 챗봇 (Gemini)</span>
+        <span class="cover-tag">쾌적도 점수 엔진</span>
+        <span class="cover-tag">Leaflet 인터랙티브 맵</span>
+        <span class="cover-tag">제주도 4대 관측소</span>
+        <span class="cover-tag">맞춤형 큐레이션</span>
+    </div>
+</div>
+
+<div class="content">
+
+<!-- ═══════════════════════════════════════════════════
+     목차
+     ═══════════════════════════════════════════════════ -->
+<div class="page-break"></div>
+<h2>📋 목차 (Table of Contents)</h2>
+<ol style="font-size: 14px; line-height: 2.2;">
+    <li><strong>프로젝트 개요 및 목표</strong></li>
+    <li><strong>시스템 아키텍처</strong></li>
+    <li><strong>파일 구조 및 역할</strong></li>
+    <li><strong>핵심 기능 상세 설명</strong>
+        <ul>
+            <li>4-1. 실시간 기상 데이터 수집 (기상청 ASOS API)</li>
+            <li>4-2. 쾌적도 연산 엔진 (Comfort Scoring)</li>
+            <li>4-3. 인터랙티브 Leaflet 지도</li>
+            <li>4-4. AI 챗봇 (Google Gemini)</li>
+        </ul>
+    </li>
+    <li><strong>관광지 데이터베이스 (14개소)</strong></li>
+    <li><strong>API 연동 상세</strong></li>
+    <li><strong>UI/UX 구성 요소</strong></li>
+    <li><strong>실행 방법</strong></li>
+    <li><strong>향후 확장 가능성</strong></li>
+</ol>
+
+<!-- ═══════════════════════════════════════════════════
+     1. 프로젝트 개요
+     ═══════════════════════════════════════════════════ -->
+<div class="page-break"></div>
+<h2><span class="num">1</span> 프로젝트 개요 및 목표</h2>
+
+<p class="lead">
+    <strong>제주 실시간 스마트 관광 큐레이터</strong>는 기상청 실시간 관측 데이터, 권역별 교통/혼잡도 정보,
+    여행자 인구통계(연령·성별·선호 테마)를 다차원으로 융합하여 <strong>제주 14개 주요 관광지</strong>의
+    <strong>실시간 쾌적도 점수</strong>를 산출하고, 최적의 관광지를 맞춤 추천하는 웹 기반 대시보드입니다.
+</p>
+
+<h3>🎯 핵심 목표</h3>
+<ul>
+    <li><strong>실시간성</strong>: 기상청 ASOS 제주 4대 관측소(184, 185, 188, 189) 데이터를 실시간으로 수집·반영</li>
+    <li><strong>맞춤화</strong>: 여행자의 연령대, 성별, 선호 테마에 따라 관광지별 쾌적도 점수에 보너스 가중</li>
+    <li><strong>시각화</strong>: Leaflet.js 인터랙티브 지도 위에 점수 등급별 색상 마커로 직관적 표현</li>
+    <li><strong>AI 대화형 가이드</strong>: Google Gemini API 기반 제주 전문 관광 챗봇 '귤이 🍊'가 날씨·취향에 맞춘 코스/맛집 추천</li>
+    <li><strong>독립 실행</strong>: 외부 프레임워크 미사용, Node.js 내장 모듈만으로 구동 (npm install 불필요)</li>
+</ul>
+
+<!-- ═══════════════════════════════════════════════════
+     2. 시스템 아키텍처
+     ═══════════════════════════════════════════════════ -->
+<div class="page-break"></div>
+<h2><span class="num">2</span> 시스템 아키텍처</h2>
+
+<div class="arch-diagram">
+    <div style="font-weight: 800; font-size: 14px; margin-bottom: 12px;">시스템 전체 구조도</div>
+
+    <div class="arch-row">
+        <div class="arch-box blue">기상청 API 허브<br><small>apihub.kma.go.kr</small><br><small>(ASOS 관측)</small></div>
+        <div class="arch-box purple">Google Gemini API<br><small>generativelanguage<br>.googleapis.com</small></div>
+    </div>
+    <div class="arch-arrow">▼ HTTPS 요청 (서버 사이드 프록시)</div>
+    <div class="arch-row">
+        <div class="arch-box orange" style="min-width: 340px;">
+            <strong>Node.js 로컬 서버 (server.js + chatbot.js)</strong><br>
+            <small>포트 3000 · .env 환경변수 · CORS 프록시</small><br>
+            <small>/api/weather · /api/chat · 정적 파일 서비스</small>
+        </div>
+    </div>
+    <div class="arch-arrow">▼ JSON / HTML+CSS+JS</div>
+    <div class="arch-row">
+        <div class="arch-box green" style="min-width: 340px;">
+            <strong>프론트엔드 (index.html + app.js + styles.css)</strong><br>
+            <small>Leaflet 지도 · 쾌적도 엔진 · 대시보드 · AI 챗봇 UI</small>
+        </div>
+    </div>
+    <div class="arch-arrow">▼ 사용자 인터랙션</div>
+    <div class="arch-row">
+        <div class="arch-box gray">
+            <strong>사용자 (브라우저)</strong><br>
+            <small>프로필 입력 · 필터링 · 지도 탐색 · 챗봇 대화</small>
+        </div>
+    </div>
+</div>
+
+<div class="info-box blue">
+    <strong>💡 CORS 프록시 패턴</strong>: 기상청 API(apihub.kma.go.kr)는 브라우저 직접 호출 시 CORS 정책에 의해 차단됩니다.
+    따라서 Node.js 서버가 백엔드에서 기상청 HTTPS 요청을 대행하고, 파싱된 JSON을 프론트엔드에 전달하는 프록시 구조를 채택하였습니다.
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     3. 파일 구조
+     ═══════════════════════════════════════════════════ -->
+<h2><span class="num">3</span> 파일 구조 및 역할</h2>
+
+<div class="file-tree">
+<span class="dir">📁 tripdata/</span>
+├── <span class="file">index.html</span>     <span class="desc">— 메인 HTML (대시보드, 지도, 필터, 챗봇 UI, API Key 모달)</span>
+├── <span class="file">styles.css</span>     <span class="desc">— 전체 CSS (반응형, 점수 색상 티어, 챗봇 위젯, 모달)</span>
+├── <span class="file">app.js</span>         <span class="desc">— 프론트엔드 로직 (관광지 DB, 쾌적도 엔진, 지도, 챗봇 클라이언트)</span>
+├── <span class="file">server.js</span>      <span class="desc">— Node.js 서버 (정적 파일 + /api/weather + /api/chat 라우팅)</span>
+├── <span class="new">chatbot.js</span>     <span class="desc">— Gemini AI 챗봇 전용 모듈 (API 호출, 모델 폴백, 오프라인 큐레이션)</span>
+├── <span class="new">.env</span>           <span class="desc">— API 키 통합 환경변수 (KMA_AUTH_KEY, GEMINI_API_KEY, PORT)</span>
+├── <span class="file">package.json</span>   <span class="desc">— NPM 설정 (start 스크립트)</span>
+├── <span class="file">start.bat</span>      <span class="desc">— Windows 원클릭 실행 배치 파일</span>
+└── <span class="dir">📁 animation/</span>
+    ├── <span class="file">sunny.gif</span>  <span class="desc">— 맑음 날씨 애니메이션</span>
+    ├── <span class="file">clouds.gif</span> <span class="desc">— 구름 날씨 애니메이션</span>
+    └── <span class="file">rainny.gif</span> <span class="desc">— 비/호우 날씨 애니메이션</span>
+</div>
+
+<table>
+    <thead>
+        <tr><th>파일명</th><th>크기</th><th>주요 역할</th></tr>
+    </thead>
+    <tbody>
+        <tr><td><strong>server.js</strong></td><td>~7KB</td><td>.env 로드, 기상청 4관측소 병렬 요청, Gemini 챗봇 라우팅, 정적 파일 서빙</td></tr>
+        <tr><td><strong>chatbot.js</strong></td><td>~6KB</td><td>Gemini API 호출 (5단계 모델 폴백), 시스템 프롬프트 생성, 스마트 오프라인 큐레이션</td></tr>
+        <tr><td><strong>app.js</strong></td><td>~38KB</td><td>관광지 14개 DB, 쾌적도 연산, Leaflet 지도, 대시보드 렌더링, 챗봇 클라이언트 UI</td></tr>
+        <tr><td><strong>index.html</strong></td><td>~17KB</td><td>사이드바·기상 카드·필터·지도·카드 리스트·챗봇 Drawer·API Key 모달 마크업</td></tr>
+        <tr><td><strong>styles.css</strong></td><td>~26KB</td><td>점수 색상 시스템, 반응형 레이아웃, 챗봇/모달 애니메이션, 타이핑 인디케이터</td></tr>
+        <tr><td><strong>.env</strong></td><td>&lt;1KB</td><td>KMA_AUTH_KEY, GEMINI_API_KEY, PORT 통합 관리</td></tr>
+    </tbody>
+</table>
+
+<!-- ═══════════════════════════════════════════════════
+     4. 핵심 기능 상세
+     ═══════════════════════════════════════════════════ -->
+<div class="page-break"></div>
+<h2><span class="num">4</span> 핵심 기능 상세 설명</h2>
+
+<h3>4-1. 실시간 기상 데이터 수집</h3>
+
+<p>기상청 API 허브(apihub.kma.go.kr)의 <strong>종관기상관측(ASOS)</strong> 데이터를 제주도 4개 관측소에서 실시간으로 수집합니다.</p>
+
+<table>
+    <thead><tr><th>지점번호</th><th>관측소명</th><th>담당 권역</th><th>위치</th></tr></thead>
+    <tbody>
+        <tr><td><strong>184</strong></td><td>제주</td><td>제주시내(북부)</td><td>제주시 북부 해안</td></tr>
+        <tr><td><strong>185</strong></td><td>고산</td><td>서부(애월/한림)</td><td>한경면 서부 해안</td></tr>
+        <tr><td><strong>188</strong></td><td>성산</td><td>동부(성산/구좌)</td><td>성산읍 동부 해안</td></tr>
+        <tr><td><strong>189</strong></td><td>서귀포</td><td>남부(서귀포/중문)</td><td>서귀포시 남부 해안</td></tr>
+    </tbody>
+</table>
+
+<p><strong>수집 항목</strong>: 기온(TA), 습도(HM), 전운량(CA_TOT, 0~10할), 중하층운량(CA_MID), 강수량(RN), 풍속(WS), 적설(SD_TOT)</p>
+
+<p><strong>하늘 상태 판정 로직</strong>:</p>
+<table>
+    <thead><tr><th>전운량</th><th>하늘 상태</th><th>애니메이션</th></tr></thead>
+    <tbody>
+        <tr><td>0 ~ 5할</td><td>☀️ 맑음</td><td>sunny.gif</td></tr>
+        <tr><td>6 ~ 8할</td><td>⛅ 구름많음</td><td>clouds.gif</td></tr>
+        <tr><td>9 ~ 10할</td><td>☁️ 흐림</td><td>clouds.gif</td></tr>
+        <tr><td>강수 > 0mm</td><td>🌧️ 비/호우</td><td>rainny.gif</td></tr>
+    </tbody>
+</table>
+
+<div class="info-box">
+    <strong>📡 데이터 흐름</strong>: 기상청 ASOS → server.js (4관측소 병렬 HTTPS 요청, 고정폭 텍스트 파싱) → JSON 변환 → /api/weather 엔드포인트 → app.js (fetch) → 대시보드 UI 업데이트
+</div>
+
+
+<h3>4-2. 쾌적도 연산 엔진 (Comfort Scoring)</h3>
+
+<p>각 관광지의 실시간 쾌적도 점수(0~100점)를 아래 <strong>4가지 가중치 공식</strong>으로 산출합니다.</p>
+
+<table>
+    <thead><tr><th>지표</th><th>가중치</th><th>산출 기준</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><strong>🌤️ 날씨 적합도</strong></td>
+            <td><strong>35%</strong></td>
+            <td>악천후(비/강풍/폭설) 시 실내 95점·야외 25점 / 맑음 시 야외 95점·실내 80점</td>
+        </tr>
+        <tr>
+            <td><strong>🚗 교통 쾌적도</strong></td>
+            <td><strong>25%</strong></td>
+            <td>권역별 주요 도로 평균 속도 기반 (정체 45점, 서행 65점, 원활 85~90점)</td>
+        </tr>
+        <tr>
+            <td><strong>👥 혼잡도</strong></td>
+            <td><strong>25%</strong></td>
+            <td>시간대별 체류인구 분석 (피크 11~15시 혼잡 / 비피크 여유)</td>
+        </tr>
+        <tr>
+            <td><strong>👤 인구통계 매칭</strong></td>
+            <td><strong>15%</strong></td>
+            <td>연령 일치 +10점, 성별 일치 +5점 보너스 부여</td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="code-block"><span class="comment">// 최종 쾌적도 공식</span>
+<span class="keyword">const</span> total = Math.round(Math.min(<span class="value">100</span>,
+    (wScore * <span class="value">0.35</span>) + (tScore * <span class="value">0.25</span>) + (cScore * <span class="value">0.25</span>) + matchScore
+));</div>
+
+<p><strong>점수 등급별 색상 시스템</strong>:</p>
+<table>
+    <thead><tr><th>등급</th><th>점수 범위</th><th>색상</th><th>의미</th></tr></thead>
+    <tbody>
+        <tr>
+            <td><strong>최고</strong></td><td>85점 이상</td>
+            <td><span class="color-demo" style="background:#15803d;"></span> Deep Emerald (#15803d)</td>
+            <td>최적의 방문 시점</td>
+        </tr>
+        <tr>
+            <td><strong>높음</strong></td><td>75~84점</td>
+            <td><span class="color-demo" style="background:#22c55e;"></span> Bright Lime (#22c55e)</td>
+            <td>쾌적한 방문 권장</td>
+        </tr>
+        <tr>
+            <td><strong>보통</strong></td><td>60~74점</td>
+            <td><span class="color-demo" style="background:#f59e0b;"></span> Warm Amber (#f59e0b)</td>
+            <td>조건부 방문 추천</td>
+        </tr>
+        <tr>
+            <td><strong>낮음</strong></td><td>60점 미만</td>
+            <td><span class="color-demo" style="background:#94a3b8;"></span> Slate Gray (#94a3b8)</td>
+            <td>대안 관광지 검토</td>
+        </tr>
+    </tbody>
+</table>
+
+
+<h3>4-3. 인터랙티브 Leaflet 지도</h3>
+<ul>
+    <li><strong>OpenStreetMap</strong> 타일 기반의 제주도 중심 인터랙티브 지도 (줌/패닝)</li>
+    <li>관광지 14곳에 <strong>점수 등급별 색상 마커</strong> (원형 배지) 표시</li>
+    <li>마커 클릭 시 <strong>팝업</strong>(관광지명·권역·유형·날씨·점수 상세 차트) 및 해당 <strong>카드 하이라이트</strong></li>
+    <li>필터(권역·실내/야외·정렬순) 변경 시 마커와 카드 목록 동시 업데이트</li>
+</ul>
+
+
+<div class="page-break"></div>
+<h3>4-4. AI 챗봇 — 귤이 🍊 (Google Gemini)</h3>
+
+<p>우측 하단 플로팅 버튼(FAB)을 클릭하면 열리는 <strong>실시간 AI 제주 여행 가이드 챗봇</strong>입니다.</p>
+
+<div class="info-box green">
+    <strong>🍊 귤이의 특징</strong>: 단순 Q&A가 아니라, 대화 시점의 <strong>실시간 제주 기온·구름량·습도</strong>와
+    사용자가 설정한 <strong>연령·성별·선호 테마·현재 쾌적도 순위 Top 5</strong> 관광지 정보를
+    Gemini 시스템 프롬프트에 자동 주입하여 <strong>초개인화된 맞춤 여행 조언</strong>을 생성합니다.
+</div>
+
+<p><strong>모델 자동 폴백 체인</strong>:</p>
+<div class="code-block"><span class="keyword">const</span> CANDIDATE_MODELS = [
+    <span class="string">'gemini-2.5-flash'</span>,      <span class="comment">// 1순위: 최신 모델</span>
+    <span class="string">'gemini-2.0-flash'</span>,      <span class="comment">// 2순위</span>
+    <span class="string">'gemini-1.5-flash-latest'</span>, <span class="comment">// 3순위</span>
+    <span class="string">'gemini-1.5-flash-8b'</span>,    <span class="comment">// 4순위: 경량 모델</span>
+    <span class="string">'gemini-1.5-pro'</span>          <span class="comment">// 5순위: Pro 모델</span>
+];</div>
+
+<p><strong>퀵 프롬프트 칩 (원클릭 질문)</strong>:</p>
+<table>
+    <thead><tr><th>칩 라벨</th><th>전송 프롬프트</th></tr></thead>
+    <tbody>
+        <tr><td>⛅ 오늘 날씨 코스</td><td>"오늘 실시간 날씨에 딱 맞는 반일 여행 코스 추천해줘!"</td></tr>
+        <tr><td>🍜 현지인 맛집</td><td>"현지인들이 즐겨 찾는 숨은 찐맛집 추천해줘!"</td></tr>
+        <tr><td>📸 감성 포토존</td><td>"사진 찍기 좋은 감성 포토스팟 코스 알려줘!"</td></tr>
+        <tr><td>🚗 서부 드라이브</td><td>"애월/한림 쪽 드라이브 코스와 카페 추천해줘!"</td></tr>
+    </tbody>
+</table>
+
+<p><strong>API 키 관리</strong>: 챗봇 헤더의 🔑 버튼 → 모달에서 Google Gemini API Key 입력/저장/삭제. 브라우저 LocalStorage에 안전하게 보관. .env 파일에서도 서버 사이드 설정 가능.</p>
+
+<!-- ═══════════════════════════════════════════════════
+     5. 관광지 DB
+     ═══════════════════════════════════════════════════ -->
+<div class="page-break"></div>
+<h2><span class="num">5</span> 관광지 데이터베이스 (14개소)</h2>
+
+<table>
+    <thead>
+        <tr><th>#</th><th>관광지명</th><th>권역</th><th>카테고리</th><th>유형</th><th>타깃 연령</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>1</td><td>아르떼뮤지엄 제주</td><td>서부(애월/한림)</td><td>문화/전시</td><td>실내</td><td>10·20·30·40대</td></tr>
+        <tr><td>2</td><td>빛의 벙커</td><td>동부(성산/구좌)</td><td>문화/전시</td><td>실내</td><td>20·30·40·50·60대</td></tr>
+        <tr><td>3</td><td>아쿠아플라넷 제주</td><td>동부(성산/구좌)</td><td>체험/테마파크</td><td>실내</td><td>10·30·40·70대</td></tr>
+        <tr><td>4</td><td>사려니숲길</td><td>동부(성산/구좌)</td><td>자연/힐링</td><td>야외</td><td>40·50·60·70대</td></tr>
+        <tr><td>5</td><td>비자림</td><td>동부(성산/구좌)</td><td>자연/힐링</td><td>야외</td><td>30·40·50·60·70대</td></tr>
+        <tr><td>6</td><td>협재·금능 해수욕장</td><td>서부(애월/한림)</td><td>해변/포토존</td><td>야외</td><td>10·20·30대</td></tr>
+        <tr><td>7</td><td>애월 한담해변 카페거리</td><td>서부(애월/한림)</td><td>카페/맛집</td><td>실내/야외</td><td>20·30대</td></tr>
+        <tr><td>8</td><td>카멜리아 힐</td><td>남부(서귀포/중문)</td><td>자연/힐링</td><td>야외</td><td>20·30·50·60대</td></tr>
+        <tr><td>9</td><td>중문 주상절리대</td><td>남부(서귀포/중문)</td><td>자연/힐링</td><td>야외</td><td>40·50·60·70대</td></tr>
+        <tr><td>10</td><td>한라산 영실코스</td><td>산간/중산간</td><td>등산/자연</td><td>야외</td><td>30·40·50·60대</td></tr>
+        <tr><td>11</td><td>국립제주박물관</td><td>제주시내(북부)</td><td>문화/전시</td><td>실내</td><td>10·40·60·70대</td></tr>
+        <tr><td>12</td><td>동문재래시장 (야시장)</td><td>제주시내(북부)</td><td>쇼핑/먹거리</td><td>실내</td><td>10·20·30·40·50대</td></tr>
+        <tr><td>13</td><td>스누피가든</td><td>동부(성산/구좌)</td><td>체험/테마파크</td><td>실내/야외</td><td>10·20·30대</td></tr>
+        <tr><td>14</td><td>신화월드 테마파크</td><td>남부(서귀포/중문)</td><td>체험/테마파크</td><td>실내/야외</td><td>10·30·40대</td></tr>
+    </tbody>
+</table>
+
+<!-- ═══════════════════════════════════════════════════
+     6. API 연동
+     ═══════════════════════════════════════════════════ -->
+<h2><span class="num">6</span> API 연동 상세</h2>
+
+<h3>6-1. 기상청 API 허브 (KMA ASOS)</h3>
+<table>
+    <thead><tr><th>항목</th><th>상세</th></tr></thead>
+    <tbody>
+        <tr><td>엔드포인트</td><td>https://apihub.kma.go.kr/api/typ01/url/kma_sfctm2.php</td></tr>
+        <tr><td>인증 방식</td><td>authKey 쿼리 파라미터 (API Hub 발급)</td></tr>
+        <tr><td>응답 형식</td><td>고정폭 텍스트 (Fixed-Width Text)</td></tr>
+        <tr><td>타임아웃</td><td>3,500ms (관측소별 개별 타임아웃)</td></tr>
+        <tr><td>환경변수</td><td>.env 파일 KMA_AUTH_KEY 항목</td></tr>
+    </tbody>
+</table>
+
+<h3>6-2. Google Gemini API</h3>
+<table>
+    <thead><tr><th>항목</th><th>상세</th></tr></thead>
+    <tbody>
+        <tr><td>엔드포인트</td><td>https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent</td></tr>
+        <tr><td>인증 방식</td><td>key 쿼리 파라미터 (Google AI Studio 발급)</td></tr>
+        <tr><td>응답 형식</td><td>JSON (candidates[0].content.parts[0].text)</td></tr>
+        <tr><td>타임아웃</td><td>12,000ms</td></tr>
+        <tr><td>키 설정</td><td>.env 파일 GEMINI_API_KEY 또는 웹 UI LocalStorage</td></tr>
+        <tr><td>폴백 전략</td><td>모델 5단계 순차 시도 (404 시 자동 다음 모델로 전환)</td></tr>
+    </tbody>
+</table>
+
+<h3>6-3. .env 환경변수 파일</h3>
+<div class="code-block"><span class="comment"># 제주 실시간 스마트 관광 큐레이터 API 환경변수 설정</span>
+
+<span class="comment"># 기상청 API 허브 인증키 (종관기상관측 ASOS)</span>
+<span class="keyword">KMA_AUTH_KEY</span>=<span class="string">AZCxybxnQkaQscm8Z2JGgA</span>
+
+<span class="comment"># Google Gemini AI API 키</span>
+<span class="keyword">GEMINI_API_KEY</span>=<span class="string">your_key_here</span>
+
+<span class="comment"># 웹 서버 포트 번호</span>
+<span class="keyword">PORT</span>=<span class="value">3000</span></div>
+
+<!-- ═══════════════════════════════════════════════════
+     7. UI/UX
+     ═══════════════════════════════════════════════════ -->
+<div class="page-break"></div>
+<h2><span class="num">7</span> UI/UX 구성 요소</h2>
+
+<table>
+    <thead><tr><th>영역</th><th>구성 요소</th><th>설명</th></tr></thead>
+    <tbody>
+        <tr><td><strong>사이드바</strong></td><td>여행자 프로필</td><td>연령대(10~70대), 성별(M/W), 선호 테마(7종) 다중 선택</td></tr>
+        <tr><td></td><td>데이터 수집 모드</td><td>실시간 API 모드 / 수동 시뮬레이션 모드 전환</td></tr>
+        <tr><td></td><td>시뮬레이션 패널</td><td>가상 날씨(맑음~대설), 가상 기온(-5℃~35℃) 슬라이더</td></tr>
+        <tr><td><strong>상단 헤더</strong></td><td>실시간 표시기</td><td>LIVE 펄스 애니메이션 + 마지막 업데이트 시각</td></tr>
+        <tr><td><strong>기상 카드</strong></td><td>날씨 대시보드</td><td>GIF 애니메이션 + 기온 + 전운량 + 습도 + 날씨 영향도</td></tr>
+        <tr><td><strong>필터 툴바</strong></td><td>검색/필터</td><td>키워드 검색, 권역 필터(5개), 유형 필터, 정렬 옵션</td></tr>
+        <tr><td><strong>메인 콘텐츠</strong></td><td>Leaflet 지도</td><td>점수 색상 마커, 팝업, 줌/패닝</td></tr>
+        <tr><td></td><td>추천 카드 목록</td><td>관광지별 점수 배지, 좌측 색상 바, 상세 설명</td></tr>
+        <tr><td><strong>챗봇 (FAB)</strong></td><td>AI 여행 가이드</td><td>퀵 칩 4종, 대화 히스토리, 마크다운 렌더링, 타이핑 인디케이터</td></tr>
+        <tr><td><strong>모달</strong></td><td>API Key 설정</td><td>Gemini 키 입력/저장/삭제, Google AI Studio 발급 링크</td></tr>
+    </tbody>
+</table>
+
+<!-- ═══════════════════════════════════════════════════
+     8. 실행 방법
+     ═══════════════════════════════════════════════════ -->
+<h2><span class="num">8</span> 실행 방법</h2>
+
+<h3>사전 요구사항</h3>
+<ul>
+    <li><strong>Node.js</strong> v18 이상 설치 (현재 환경: v24.15.0)</li>
+    <li>외부 npm 패키지 설치 <strong>불필요</strong> (Node.js 내장 모듈만 사용)</li>
+</ul>
+
+<h3>실행 절차</h3>
+<div class="code-block"><span class="comment"># 방법 1: 배치 파일 실행 (Windows)</span>
+<span class="keyword">start.bat</span> 더블클릭
+
+<span class="comment"># 방법 2: 터미널 직접 실행</span>
+<span class="keyword">cd</span> c:\Users\dawnkim\Desktop\tripdata
+<span class="keyword">node</span> server.js
+
+<span class="comment"># → 브라우저 자동 열림: http://localhost:3000</span></div>
+
+<h3>Gemini 챗봇 활성화</h3>
+<ol>
+    <li><a href="https://aistudio.google.com/app/apikey">Google AI Studio</a>에서 무료 Gemini API Key 발급</li>
+    <li><strong>방법 A</strong>: <code>.env</code> 파일의 <code>GEMINI_API_KEY=</code> 항목에 키 입력 후 서버 재시작</li>
+    <li><strong>방법 B</strong>: 웹 UI 챗봇 🔑 버튼 → 모달에서 키 입력 및 저장 (즉시 적용)</li>
+</ol>
+
+<!-- ═══════════════════════════════════════════════════
+     9. 향후 확장 가능성
+     ═══════════════════════════════════════════════════ -->
+<h2><span class="num">9</span> 향후 확장 가능성</h2>
+
+<table>
+    <thead><tr><th>확장 방향</th><th>설명</th></tr></thead>
+    <tbody>
+        <tr><td>📍 관광지 확장</td><td>14개 → 50개 이상 확장, 카테고리 세분화(숙소, 렌터카 등)</td></tr>
+        <tr><td>🗺️ 코스 플래너</td><td>Gemini 연동 최적 동선 자동 설계, 네이버/카카오맵 경로 연동</td></tr>
+        <tr><td>📊 빅데이터 분석</td><td>실제 ITS 교통 데이터, SKT/KT 유동인구 API 연동</td></tr>
+        <tr><td>📱 모바일 앱</td><td>PWA(Progressive Web App) 전환 또는 React Native 앱 포팅</td></tr>
+        <tr><td>🌡️ 예보 연동</td><td>기상청 단기예보 API를 추가하여 향후 3일 예측 쾌적도 제공</td></tr>
+        <tr><td>🤖 멀티모달 AI</td><td>여행 사진 업로드 → 유사 관광지 추천 (Gemini Vision)</td></tr>
+        <tr><td>🌐 다국어 지원</td><td>영어/중국어/일본어 UI 및 챗봇 응답 지원</td></tr>
+    </tbody>
+</table>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="footer">
+    🍊 제주 실시간 스마트 관광 큐레이터 — 프로젝트 전체 개요서<br>
+    Generated: 2026-08-29 · Jeju Smart Tourism Curator v1.0
+</div>
+
+</div><!-- /.content -->
+</body>
+</html>

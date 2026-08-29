@@ -1,0 +1,12 @@
+{
+  "name": "jeju-smart-curator",
+  "version": "1.0.0",
+  "description": "제주 실시간 스마트 관광 큐레이터 웹 애플리케이션",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["jeju", "tourism", "curator", "realtime", "map"],
+  "author": "",
+  "license": "MIT"
+}
