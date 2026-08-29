@@ -721,32 +721,11 @@ function renderDashboard() {
 // 6. 이벤트 리스너 및 초기화
 // -----------------------------------------------------------------------------
 async function updateRealtimeData() {
-    const dataMode = document.getElementById('dataMode').value;
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
 
-    if (dataMode === 'api') {
-        document.getElementById('lastUpdated').textContent = `실시간 연동 (${timeStr})`;
-        currentWeather = await fetchRealtimeWeather();
-    } else {
-        // 수동 시뮬레이션 모드 값 반영
-        const simCondition = document.getElementById('simCondition').value;
-        const simTemp = parseFloat(document.getElementById('simTemp').value);
-        
-        currentWeather = {
-            source: "기상/교통 수동 시뮬레이터",
-            temp: simTemp,
-            rain: simCondition === "비/호우" ? 5.0 : 0.0,
-            wind: simCondition === "강풍/태풍" ? 16.5 : 3.0,
-            cloudTotal: simCondition === "흐림" ? 9 : (simCondition === "구름많음" ? 7 : 2),
-            cloudStatus: simCondition,
-            condition: simCondition,
-            humidity: 65.0,
-            stations: {}
-        };
-        document.getElementById('lastUpdated').textContent = `시뮬레이션 모드 (${timeStr})`;
-    }
-
+    document.getElementById('lastUpdated').textContent = `기상청 실시간 연동 (${timeStr})`;
+    currentWeather = await fetchRealtimeWeather();
     renderDashboard();
 }
 
@@ -775,25 +754,6 @@ function setupEventListeners() {
     document.getElementById('typeFilter').addEventListener('change', renderDashboard);
     document.getElementById('sortFilter').addEventListener('change', renderDashboard);
     document.getElementById('searchInput').addEventListener('input', renderDashboard);
-
-    // 데이터 모드 변경
-    document.getElementById('dataMode').addEventListener('change', (e) => {
-        const isSim = e.target.value === 'sim';
-        const simControls = document.getElementById('simControls');
-        if (isSim) {
-            simControls.classList.remove('hidden');
-        } else {
-            simControls.classList.add('hidden');
-        }
-        updateRealtimeData();
-    });
-
-    // 시뮬레이션 슬라이더 및 선택박스
-    document.getElementById('simCondition').addEventListener('change', updateRealtimeData);
-    document.getElementById('simTemp').addEventListener('input', (e) => {
-        document.getElementById('simTempLabel').textContent = parseFloat(e.target.value).toFixed(1);
-        updateRealtimeData();
-    });
 
     // 새로고침 버튼
     document.getElementById('btnRefresh').addEventListener('click', () => {
@@ -1556,26 +1516,35 @@ async function loadAndRenderAdminStats() {
         const genderContainer = document.getElementById('genderRatioContainer');
         const femaleCount = data.genderDistribution['여성(W)'] || 0;
         const maleCount = data.genderDistribution['남성(M)'] || 0;
-        const femalePercent = Math.round((femaleCount / total) * 100) || 50;
-        const malePercent = 100 - femalePercent;
+        const sumGender = femaleCount + maleCount;
+        const femalePercent = sumGender > 0 ? Math.round((femaleCount / sumGender) * 100) : 0;
+        const malePercent = sumGender > 0 ? (100 - femalePercent) : 0;
 
-        genderContainer.innerHTML = `
-            <div class="gender-female" style="width: ${femalePercent}%;">여성 ${femalePercent}% (${femaleCount}명)</div>
-            <div class="gender-male" style="width: ${malePercent}%;">남성 ${malePercent}% (${maleCount}명)</div>
-        `;
+        if (sumGender === 0) {
+            genderContainer.innerHTML = `<div style="background:#cbd5e1;width:100%;color:#475569;font-size:11px;">등록된 회원 성별 데이터 없음</div>`;
+        } else {
+            genderContainer.innerHTML = `
+                <div class="gender-female" style="width: ${Math.max(15, femalePercent)}%;">여성 ${femalePercent}% (${femaleCount}명)</div>
+                <div class="gender-male" style="width: ${Math.max(15, malePercent)}%;">남성 ${malePercent}% (${maleCount}명)</div>
+            `;
+        }
 
         // 4) 인기 여행 테마 랭킹
         const themesContainer = document.getElementById('themesRankContainer');
         themesContainer.innerHTML = '';
-        (data.topThemes || []).slice(0, 5).forEach((item, idx) => {
-            const row = document.createElement('div');
-            row.className = 'theme-rank-item';
-            row.innerHTML = `
-                <span><strong>#${idx + 1}</strong> ${item.name}</span>
-                <b>${item.count}명 (${item.percent}%)</b>
-            `;
-            themesContainer.appendChild(row);
-        });
+        if (!data.topThemes || data.topThemes.length === 0) {
+            themesContainer.innerHTML = `<div style="font-size:11.5px;color:#94a3b8;padding:8px 0;">아직 등록된 여행 테마 데이터가 없습니다.</div>`;
+        } else {
+            data.topThemes.slice(0, 5).forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'theme-rank-item';
+                row.innerHTML = `
+                    <span><strong>#${idx + 1}</strong> ${item.name}</span>
+                    <b>${item.count}명 (${item.percent}%)</b>
+                `;
+                themesContainer.appendChild(row);
+            });
+        }
 
         // 5) 최근 가입 회원 목록 테이블
         const tableBody = document.getElementById('adminUsersTableBody');

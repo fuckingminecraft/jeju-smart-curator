@@ -224,6 +224,32 @@ body {
     width: 100%;
 }
 
+.kma-status-card {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.kma-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #166534;
+}
+
+.kma-desc-text {
+    font-size: 11.5px;
+    color: #15803d;
+    line-height: 1.45;
+    margin: 0;
+}
+
 .sidebar-footer {
     margin-top: auto;
     font-size: 11px;
