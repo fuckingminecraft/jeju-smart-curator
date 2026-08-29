@@ -739,6 +739,20 @@ body {
 .spot-type-tag.outdoor { background: #dcfce7; color: #15803d; }
 .spot-type-tag.mixed { background: #fef3c7; color: #b45309; }
 
+.spot-theme-match {
+    font-size: 11px;
+    font-weight: 700;
+    color: #e11d48;
+    background: #ffe4e6;
+    border: 1px solid #fecdd3;
+    padding: 2px 7px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    box-shadow: 0 1px 3px rgba(225, 29, 72, 0.1);
+}
+
 .spot-region {
     font-size: 12px;
     color: var(--text-sub);

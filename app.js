@@ -384,15 +384,15 @@ const REGION_STATION_MAP = {
     "남부(서귀포/중문)": "189"
 };
 
-function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAge, userGender) {
+function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAge, userGender, selectedThemes = [], userCompanion = '') {
     const region = spot.region;
-    const tInfo = trafficData.roads[region] || { score: 70 };
-    const cInfo = congestionData[region] || { score: 70 };
+    const tInfo = (trafficData && trafficData.roads && trafficData.roads[region]) ? trafficData.roads[region] : { score: 70 };
+    const cInfo = (congestionData && congestionData[region]) ? congestionData[region] : { score: 70 };
 
     // 권역별 개별 기상관측소 데이터가 있으면 해당 권역 날씨 우선 적용
-    let cond = weatherInfo.condition;
+    let cond = (weatherInfo && weatherInfo.condition) ? weatherInfo.condition : '맑음';
     const targetStn = REGION_STATION_MAP[region];
-    if (targetStn && weatherInfo.stations && weatherInfo.stations[targetStn]) {
+    if (targetStn && weatherInfo && weatherInfo.stations && weatherInfo.stations[targetStn]) {
         cond = weatherInfo.stations[targetStn].condition;
     }
 
@@ -406,19 +406,49 @@ function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAg
     const tScore = tInfo.score;
     const cScore = cInfo.score;
 
-    const ageBonus = spot.target_age.includes(userAge) ? 10 : 0;
-    const genderBonus = spot.target_gender.includes(userGender) ? 5 : 0;
-    const matchScore = ageBonus + genderBonus;
+    // 1) 연령 및 성별 매칭 점수 (최대 10점)
+    const ageBonus = spot.target_age.includes(userAge) ? 6 : 0;
+    const genderBonus = spot.target_gender.includes(userGender) ? 4 : 0;
 
-    // 가중치: 날씨 35% + 교통 25% + 혼잡도 25% + 인구통계 15%
-    const total = Math.round(Math.min(100, (wScore * 0.35) + (tScore * 0.25) + (cScore * 0.25) + matchScore));
+    // 2) ★ 선호 카테고리/테마 가산점 (+15점 대폭 가산)
+    let themeBonus = 0;
+    if (Array.isArray(selectedThemes) && selectedThemes.length > 0) {
+        if (selectedThemes.includes(spot.category)) {
+            themeBonus = 15;
+        }
+    }
+
+    // 3) 여행 동반자 매칭 가산점 (+5점)
+    let companionBonus = 0;
+    if (userCompanion) {
+        if (userCompanion === "혼자" && ["자연/힐링", "카페/맛집", "문화/전시"].includes(spot.category)) {
+            companionBonus = 5;
+        } else if (userCompanion === "연인/커플" && ["카페/맛집", "해변/포토존", "자연/힐링"].includes(spot.category)) {
+            companionBonus = 5;
+        } else if (userCompanion === "아이와 가족" && (spot.category === "체험/테마파크" || spot.type === "실내" || spot.target_age.includes(10))) {
+            companionBonus = 5;
+        } else if (userCompanion === "부모님과" && (["자연/힐링", "문화/전시"].includes(spot.category) || spot.target_age.includes(50))) {
+            companionBonus = 5;
+        } else if (userCompanion === "친구들과" && ["해변/포토존", "쇼핑/먹거리", "체험/테마파크"].includes(spot.category)) {
+            companionBonus = 5;
+        }
+    }
+
+    const matchScore = ageBonus + genderBonus + themeBonus + companionBonus;
+
+    // 종합 가중치: 날씨 30% + 도로교통 20% + 쾌적혼잡 20% + 맞춤 가산점 (최대 30점)
+    const baseScore = (wScore * 0.30) + (tScore * 0.20) + (cScore * 0.20);
+    const total = Math.min(100, Math.round(baseScore + matchScore));
 
     return {
         total,
         wScore,
         tScore,
         cScore,
-        matchScore
+        matchScore,
+        themeBonus,
+        companionBonus,
+        isThemeMatched: themeBonus > 0
     };
 }
 
@@ -632,7 +662,7 @@ function renderDashboard() {
         });
     }
 
-    // 3) 사용자 입력 수집
+    // 3) 사용자 입력 및 프로필 선호도 수집
     const userAge = parseInt(document.getElementById('userAge').value, 10);
     const userGender = document.querySelector('input[name="userGender"]:checked').value;
     
@@ -640,14 +670,28 @@ function renderDashboard() {
     const selectedThemes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked'))
         .map(cb => cb.value);
 
+    const userCompanion = currentUser?.companion || '';
+    const preferredThemes = (currentUser && Array.isArray(currentUser.themes) && currentUser.themes.length > 0)
+        ? currentUser.themes
+        : selectedThemes;
+
     // 필터 드롭다운 값 (regionFilter는 상단에서 선언됨)
     const typeFilter = document.getElementById('typeFilter').value;
     const sortFilter = document.getElementById('sortFilter').value;
     const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
 
-    // 4) 관광지 쾌적도 연산 & 필터링
+    // 4) 관광지 쾌적도 연산 (기본 가이드/선호 카테고리 가산점 +15점 및 동반자 가산점 +5점 대폭 반영)
     let evaluatedSpots = TOURIST_SPOTS.map(spot => {
-        const comfort = calculateComfort(spot, currentWeather, currentTraffic, congestion, userAge, userGender);
+        const comfort = calculateComfort(
+            spot,
+            activeWeather,
+            currentTraffic,
+            congestion,
+            userAge,
+            userGender,
+            preferredThemes,
+            userCompanion
+        );
         return { ...spot, comfort };
     });
 
@@ -685,7 +729,8 @@ function renderDashboard() {
 
     // 5) 결과 렌더링
     document.getElementById('spotsCount').textContent = evaluatedSpots.length;
-    document.getElementById('recHeadline').textContent = `${userAge}대 ${userGender === 'W' ? '여성' : '남성'} 맞춤 큐레이션`;
+    const companionLabel = userCompanion ? ` · 동반: ${userCompanion}` : '';
+    document.getElementById('recHeadline').textContent = `${userAge}대 ${userGender === 'W' ? '여성' : '남성'} 맞춤 큐레이션${companionLabel}`;
 
     const spotsContainer = document.getElementById('spotsContainer');
     spotsContainer.innerHTML = '';
@@ -708,12 +753,17 @@ function renderDashboard() {
             const typeClass = spot.type === '실내' ? 'indoor' : (spot.type === '야외' ? 'outdoor' : 'mixed');
             const targetAges = spot.target_age.map(a => `${a}대`).join(', ');
 
+            const themeMatchBadge = spot.comfort.themeBonus > 0
+                ? `<span class="spot-theme-match"><i class="fa-solid fa-heart"></i> 선호 테마 +15</span>`
+                : '';
+
             card.innerHTML = `
                 <div class="spot-card-top">
                     <div class="spot-title-area">
                         <div class="spot-title-row">
                             <span class="spot-name">#${index + 1} ${spot.name}</span>
                             <span class="spot-category">${spot.category}</span>
+                            ${themeMatchBadge}
                             <span class="spot-type-tag ${typeClass}">${spot.type}</span>
                         </div>
                         <div class="spot-region">
@@ -737,7 +787,9 @@ function renderDashboard() {
                         <span>쾌적혼잡</span> <b>${spot.comfort.cScore}점</b>
                     </div>
                     <div class="breakdown-item">
-                        <span class="target-badge">타깃: ${targetAges} (${spot.target_gender.join('/')})</span>
+                        <span class="target-badge" style="color: ${spot.comfort.matchScore > 10 ? '#ea580c' : '#475569'}; font-weight: 700;">
+                            취향가산: +${spot.comfort.matchScore}점
+                        </span>
                     </div>
                 </div>
             `;
