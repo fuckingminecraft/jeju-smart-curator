@@ -109,18 +109,21 @@
       "username": "new_google_user",
       "email": "new_google_user@gmail.com",
       "passwordHash": "",
-      "name": "김제주",
+      "name": "김제주_업데이트",
       "picture": "",
       "age": 20,
       "gender": "W",
       "themes": [
         "카페/맛집",
-        "해변/포토존"
+        "해변/포토존",
+        "문화/전시"
       ],
       "role": "user",
       "provider": "google",
       "createdAt": "2026-08-29 16:42:32",
-      "lastLoginAt": "2026-08-29 16:42:32"
+      "lastLoginAt": "2026-08-29 16:55:12",
+      "companion": "연인/커플",
+      "onboardingCompleted": true
     },
     {
       "id": "usr_1787989352870",
