@@ -511,48 +511,83 @@ function highlightCard(spotName) {
 // 5. 전체 UI 업데이트 및 큐레이션 컨트롤러
 // -----------------------------------------------------------------------------
 function renderDashboard() {
-    // 1) 날씨 UI 업데이트
-    const sourceLabel = currentWeather.obsTime ? `${currentWeather.source} (${currentWeather.obsTime})` : currentWeather.source;
-    document.getElementById('weatherSource').textContent = sourceLabel;
-    document.getElementById('weatherTemp').textContent = currentWeather.temp.toFixed(1);
+    // 1) 권역 선택에 따른 실시간 관측소별 날씨 산출
+    const regionFilter = document.getElementById('regionFilter').value;
+    const REGION_STATION_MAP = {
+        '제주시내(북부)': '184',
+        '서부(애월/한림)': '185',
+        '동부(성산/구좌)': '188',
+        '남부(서귀포/중문)': '189'
+    };
+
+    let activeWeather = currentWeather;
+    let stationName = '';
+    if (regionFilter !== 'all' && currentWeather && currentWeather.stations && REGION_STATION_MAP[regionFilter]) {
+        const stn = currentWeather.stations[REGION_STATION_MAP[regionFilter]];
+        if (stn) {
+            activeWeather = {
+                ...currentWeather,
+                ...stn,
+                source: `${stn.name} 관측소 ASOS`
+            };
+            stationName = `[${stn.name}] `;
+        }
+    }
+
+    const sourceLabel = activeWeather.obsTime ? `${activeWeather.source} (${activeWeather.obsTime})` : activeWeather.source;
+    document.getElementById('weatherSource').textContent = stationName + sourceLabel;
+    document.getElementById('weatherTemp').textContent = (activeWeather.temp !== undefined ? activeWeather.temp : 24).toFixed(1);
     
     const humEl = document.getElementById('weatherHumidity');
-    if (humEl) humEl.textContent = `${(currentWeather.humidity || 70).toFixed(0)} %`;
+    if (humEl) humEl.textContent = `${(activeWeather.humidity || 70).toFixed(0)} %`;
 
     const cloudEl = document.getElementById('weatherCloud');
     if (cloudEl) {
-        const cVal = currentWeather.cloudTotal !== undefined ? currentWeather.cloudTotal : 3;
-        const cStatus = currentWeather.cloudStatus || (cVal >= 9 ? "매우흐림" : (cVal >= 6 ? "흐림" : "맑음"));
+        const cVal = activeWeather.cloudTotal !== undefined ? activeWeather.cloudTotal : 3;
+        const cStatus = activeWeather.cloudStatus || (cVal >= 9 ? "매우흐림" : (cVal >= 6 ? "흐림" : "맑음"));
         cloudEl.textContent = `${cVal}/10할 (${cStatus})`;
     }
 
     const weatherPill = document.getElementById('weatherPill');
-    weatherPill.textContent = currentWeather.condition;
+    weatherPill.textContent = activeWeather.condition || '맑음';
     weatherPill.className = 'weather-pill';
 
     // 날씨 상태에 맞춘 애니메이션 GIF 연동 (animation/ 디렉터리)
     const animImg = document.getElementById('weatherAnimGif');
     if (animImg) {
-        if (currentWeather.condition === "비/호우" || currentWeather.rain > 0) {
-            animImg.src = "animation/rainny.gif";
-            animImg.alt = "비 애니메이션";
-        } else if (currentWeather.condition === "매우흐림" || currentWeather.condition === "흐림" || (currentWeather.cloudTotal && currentWeather.cloudTotal >= 6)) {
-            animImg.src = "animation/clouds.gif";
-            animImg.alt = "구름 애니메이션";
+        const cond = activeWeather.condition || '';
+        const rain = activeWeather.rain || 0;
+        const cloud = activeWeather.cloudTotal !== undefined ? activeWeather.cloudTotal : 0;
+
+        let targetGif = "animation/sunny.gif";
+        let targetAlt = "맑음 애니메이션";
+
+        if (cond === "비/호우" || cond.includes("비") || rain > 0) {
+            targetGif = "animation/rainny.gif";
+            targetAlt = "비 애니메이션";
+        } else if (cond === "매우흐림" || cond === "흐림" || cloud >= 6 || cond.includes("흐림")) {
+            targetGif = "animation/clouds.gif";
+            targetAlt = "구름/흐림 애니메이션";
         } else {
-            animImg.src = "animation/sunny.gif";
-            animImg.alt = "맑음 애니메이션";
+            targetGif = "animation/sunny.gif";
+            targetAlt = "맑음 애니메이션";
         }
+
+        if (!animImg.src.endsWith(targetGif)) {
+            animImg.src = targetGif;
+        }
+        animImg.alt = targetAlt;
+        animImg.title = `${cond} (${targetAlt})`;
     }
 
     const weatherImpact = document.getElementById('weatherImpact');
-    if (["비/호우", "대설/결빙"].includes(currentWeather.condition)) {
+    if (["비/호우", "대설/결빙"].includes(activeWeather.condition)) {
         weatherPill.classList.add('rain');
         weatherImpact.textContent = '실내 명소 적극 추천';
-    } else if (currentWeather.condition === "강풍/태풍") {
+    } else if (activeWeather.condition === "강풍/태풍") {
         weatherPill.classList.add('wind');
         weatherImpact.textContent = '해안가/산간 주의';
-    } else if (["흐림", "매우흐림"].includes(currentWeather.condition)) {
+    } else if (["흐림", "매우흐림"].includes(activeWeather.condition)) {
         weatherImpact.textContent = '야외/실내 활동 원활';
     } else {
         weatherImpact.textContent = '야외 활동 최적화';
@@ -569,18 +604,30 @@ function renderDashboard() {
 
             const card = document.createElement('div');
             card.className = 'region-chip-card';
+            card.style.cursor = 'pointer';
+            card.title = `${reg} 날씨 및 추천 관광지 필터링 (클릭)`;
             
             let trafficBadgeColor = road.status === '원활' ? 'green' : (road.status === '서행' ? 'yellow' : 'red');
             let congBadgeColor = cong.level === '여유' ? 'green' : (cong.level === '보통' ? 'yellow' : 'red');
 
             card.innerHTML = `
-                <div class="region-name">${reg}</div>
+                <div class="region-name">${reg} <i class="fa-solid fa-arrow-pointer" style="font-size:10px;color:#94a3b8;"></i></div>
                 <div class="region-road">${road.road} (${road.speed}km/h)</div>
                 <div class="region-badges">
                     <span class="status-badge ${trafficBadgeColor}">교통 ${road.status}</span>
                     <span class="status-badge ${congBadgeColor}">혼잡 ${cong.level}</span>
                 </div>
             `;
+
+            // 클릭 시 해당 권역으로 즉시 필터링 및 날씨 갱신
+            card.addEventListener('click', () => {
+                const regSelect = document.getElementById('regionFilter');
+                if (regSelect) {
+                    regSelect.value = (regSelect.value === reg) ? 'all' : reg;
+                    renderDashboard();
+                }
+            });
+
             regionGrid.appendChild(card);
         });
     }
@@ -593,8 +640,7 @@ function renderDashboard() {
     const selectedThemes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked'))
         .map(cb => cb.value);
 
-    // 필터 드롭다운 값
-    const regionFilter = document.getElementById('regionFilter').value;
+    // 필터 드롭다운 값 (regionFilter는 상단에서 선언됨)
     const typeFilter = document.getElementById('typeFilter').value;
     const sortFilter = document.getElementById('sortFilter').value;
     const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
@@ -759,6 +805,41 @@ function setupEventListeners() {
     document.getElementById('btnRefresh').addEventListener('click', () => {
         updateRealtimeData();
     });
+
+    // 날씨 아이콘/알약 클릭 시 권역별 관측소 또는 날씨 상태 전환 인터랙션
+    const weatherAnim = document.getElementById('weatherAnimGif');
+    const weatherPill = document.getElementById('weatherPill');
+    const toggleWeatherState = () => {
+        const states = ["맑음", "흐림", "비/호우"];
+        const currentIdx = states.indexOf(currentWeather.condition);
+        const nextState = states[(currentIdx + 1) % states.length];
+        currentWeather.condition = nextState;
+        if (nextState === "맑음") {
+            currentWeather.cloudTotal = 2;
+            currentWeather.cloudStatus = "맑음";
+            currentWeather.rain = 0;
+        } else if (nextState === "흐림") {
+            currentWeather.cloudTotal = 7;
+            currentWeather.cloudStatus = "흐림";
+            currentWeather.rain = 0;
+        } else if (nextState === "비/호우") {
+            currentWeather.cloudTotal = 10;
+            currentWeather.cloudStatus = "매우흐림";
+            currentWeather.rain = 6.5;
+        }
+        renderDashboard();
+    };
+
+    if (weatherAnim) {
+        weatherAnim.style.cursor = 'pointer';
+        weatherAnim.title = '클릭 시 날씨 상태(맑음/흐림/비) 및 애니메이션 테스트 전환';
+        weatherAnim.addEventListener('click', toggleWeatherState);
+    }
+    if (weatherPill) {
+        weatherPill.style.cursor = 'pointer';
+        weatherPill.title = '클릭 시 날씨 상태(맑음/흐림/비) 및 애니메이션 테스트 전환';
+        weatherPill.addEventListener('click', toggleWeatherState);
+    }
 
     // 모바일 사이드바 조건 설정 토글 버튼
     const btnMobileSidebarToggle = document.getElementById('btnMobileSidebarToggle');
