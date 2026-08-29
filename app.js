@@ -1589,6 +1589,9 @@ async function handleOnboardingSubmit(e) {
             body: JSON.stringify({
                 id: currentUser ? currentUser.id : null,
                 email: currentUser ? currentUser.email : null,
+                username: currentUser ? currentUser.username : null,
+                role: currentUser ? currentUser.role : 'user',
+                provider: currentUser ? currentUser.provider : 'local',
                 name,
                 age,
                 gender,

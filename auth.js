@@ -198,23 +198,53 @@ function googleAuth({ email, name, picture, age, gender, themes }) {
 }
 
 /**
- * 사용자 프로필 및 온보딩 정보 업데이트
+ * 사용자 프로필 및 온보딩 정보 업데이트 (ID/Email/Username 복합 매칭 및 무중단 동기화)
  */
-function updateUserProfile(idOrEmail, { name, age, gender, themes, travelStyle, companion }) {
+function updateUserProfile(idOrEmail, payload = {}) {
     const db = loadDB();
-    const cleanId = (idOrEmail || '').trim().toLowerCase();
-    let user = db.users.find(u => u.id === cleanId || u.email.toLowerCase() === cleanId);
+    const { id, email, username, name, age, gender, themes, travelStyle, companion, role, provider } = payload;
+    
+    const targetId = (id || idOrEmail || '').toString().trim().toLowerCase();
+    const targetEmail = (email || idOrEmail || '').toString().trim().toLowerCase();
+    const targetUsername = (username || idOrEmail || '').toString().trim().toLowerCase();
+
+    let user = db.users.find(u => 
+        (u.id && u.id.toString().toLowerCase() === targetId) ||
+        (u.email && u.email.toLowerCase() === targetEmail) ||
+        (u.username && u.username.toLowerCase() === targetUsername)
+    );
+
+    // 만약 서버 재시작 또는 호스팅 환경 등으로 메모리/DB에 유저가 없는 경우 즉시 자동 복원/생성
     if (!user) {
-        return { success: false, error: '사용자를 찾을 수 없습니다.' };
+        const finalEmail = targetEmail || `${targetUsername || 'user_' + Date.now()}@jeju-curator.kr`;
+        user = {
+            id: id || `usr_${Date.now()}`,
+            username: username || targetUsername || finalEmail.split('@')[0],
+            passwordHash: '',
+            name: (name || targetUsername || '제주 여행자').trim(),
+            email: finalEmail,
+            age: parseInt(age, 10) || 20,
+            gender: gender || 'W',
+            themes: Array.isArray(themes) ? themes : ['자연/힐링'],
+            role: (targetUsername === 'admin' || targetId === 'admin') ? 'admin' : (role || 'user'),
+            provider: provider || (finalEmail.includes('gmail') ? 'google' : 'local'),
+            companion: companion || '혼자',
+            onboardingCompleted: true,
+            createdAt: getNowString(),
+            lastLoginAt: getNowString()
+        };
+        db.users.push(user);
+    } else {
+        if (name) user.name = name.trim();
+        if (age) user.age = parseInt(age, 10);
+        if (gender) user.gender = gender;
+        if (Array.isArray(themes)) user.themes = themes;
+        if (travelStyle) user.travelStyle = travelStyle;
+        if (companion) user.companion = companion;
+        user.onboardingCompleted = true;
+        user.lastLoginAt = getNowString();
     }
-    if (name) user.name = name.trim();
-    if (age) user.age = parseInt(age, 10);
-    if (gender) user.gender = gender;
-    if (Array.isArray(themes)) user.themes = themes;
-    if (travelStyle) user.travelStyle = travelStyle;
-    if (companion) user.companion = companion;
-    user.onboardingCompleted = true;
-    user.lastLoginAt = getNowString();
+
     saveDB(db);
 
     const { passwordHash, ...safeUser } = user;
