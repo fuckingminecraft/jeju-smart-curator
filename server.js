@@ -261,28 +261,85 @@ const server = http.createServer(async (req, res) => {
         const queryParams = new URLSearchParams(urlParts[1] || '');
         const id = (queryParams.get('id') || '').trim();
         const name = (queryParams.get('name') || '').trim();
-        const cleanName = name.replace(/\s+/g, '');
+        const cleanName = name.replace(/\s+/g, '').replace(/[\(\)·]/g, '');
 
-        const candidates = [
-            `${name}.jpg`, `${name}.png`, `${name}.jpeg`, `${name}.webp`,
-            `${cleanName}.jpg`, `${cleanName}.png`, `${cleanName}.jpeg`, `${cleanName}.webp`,
-            `${id}.jpg`, `${id}.png`, `${id}.jpeg`, `${id}.webp`
-        ];
+        const SPOT_ALIASES = {
+            'arte': ['아르떼뮤지엄', '아르떼'],
+            'bunker': ['빛의벙커', '빛의 벙커'],
+            'aquaplanet': ['아쿠아플라넷', '아쿠아'],
+            'saryeoni': ['사려니숲길', '사려니'],
+            'bijarim': ['비자림'],
+            'hyeopjae': ['해수욕장', '협재', '금능', '협재해수욕장'],
+            'handam': ['한담해변', '한담', '애월한담', '한담카페거리'],
+            'camellia': ['카멜리아 힐', '카멜리아힐', '카멜리아'],
+            'jusangjeolli': ['중문 주상절리대', '주상절리대', '주상절리'],
+            'yeongsil': ['한라산', '영실코스', '영실', '한라산영실코스'],
+            'museum': ['국립제주박물관', '제주박물관', '박물관'],
+            'dongmun': ['동문야시장', '동문시장', '동문재래시장', '야시장'],
+            'snoopy': ['스누피가든', '스누피'],
+            'shinhwa': ['신화월드', '신화테마파크', '신화월드테마파크'],
+            'seongsan': ['성산일출봉', '성산', '일출봉'],
+            'seopji': ['섭지코지'],
+            'udo': ['우도'],
+            'manjang': ['만장굴'],
+            'cheonjiyeon': ['천지연폭포', '천지연'],
+            'jeongbang': ['정방폭포', '정방'],
+            'osulloc': ['오설록', '오셜록', '오설록티뮤지엄', '오셜록티뮤지엄'],
+            'hallim': ['한림공원', '한림'],
+            'ihotewoo': ['이호테우', '이호테우해수욕장', '이호'],
+            'folk_village': ['제주민속촌', '민속촌'],
+            'yongmeori': ['용머리해안', '용머리']
+        };
 
+        const aliases = SPOT_ALIASES[id] || [];
         const imagesDir = path.join(PUBLIC_DIR, 'images');
         let foundPath = null;
 
-        for (const candidate of candidates) {
-            if (!candidate) continue;
-            const fullCandidate = path.join(imagesDir, candidate);
-            if (fs.existsSync(fullCandidate)) {
-                try {
-                    const stats = fs.statSync(fullCandidate);
-                    if (stats.isFile() && stats.size > 0) {
-                        foundPath = fullCandidate;
-                        break;
+        if (fs.existsSync(imagesDir)) {
+            const availableFiles = fs.readdirSync(imagesDir);
+
+            // 1차: 직접 파일명 및 별칭 일치
+            const directNames = [name, cleanName, id, ...aliases];
+            for (const d of directNames) {
+                if (!d) continue;
+                for (const file of availableFiles) {
+                    const parsed = path.parse(file);
+                    const base = parsed.name;
+                    const cleanBase = base.replace(/\s+/g, '').replace(/[\(\)·]/g, '');
+                    if (base === d || cleanBase === d.replace(/\s+/g, '')) {
+                        const full = path.join(imagesDir, file);
+                        if (fs.existsSync(full) && fs.statSync(full).size > 0) {
+                            foundPath = full;
+                            break;
+                        }
                     }
-                } catch (e) {}
+                }
+                if (foundPath) break;
+            }
+
+            // 2차: 부분 문자열 포함 일치
+            if (!foundPath) {
+                for (const file of availableFiles) {
+                    const base = path.parse(file).name.replace(/\s+/g, '');
+                    if (cleanName.includes(base) || base.includes(cleanName)) {
+                        const full = path.join(imagesDir, file);
+                        if (fs.existsSync(full) && fs.statSync(full).size > 0) {
+                            foundPath = full;
+                            break;
+                        }
+                    }
+                    for (const a of aliases) {
+                        const cleanA = a.replace(/\s+/g, '');
+                        if (base.includes(cleanA) || cleanA.includes(base)) {
+                            const full = path.join(imagesDir, file);
+                            if (fs.existsSync(full) && fs.statSync(full).size > 0) {
+                                foundPath = full;
+                                break;
+                            }
+                        }
+                    }
+                    if (foundPath) break;
+                }
             }
         }
 
