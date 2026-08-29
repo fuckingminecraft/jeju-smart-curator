@@ -1225,19 +1225,33 @@ async function handleRegister(e) {
 }
 
 /**
- * Google 원클릭 간편가입 / 로그인
+ * JWT 토큰 디코더 (Google ID Token 파싱)
  */
-async function handleGoogleAuth() {
-    // 실제 Google 로그인 또는 편리한 원클릭 가입 시뮬레이션
-    let defaultGoogleEmail = `traveler_${Math.floor(Math.random() * 899 + 100)}@gmail.com`;
-    let defaultGoogleName = `제주여행자_${Math.floor(Math.random() * 89 + 10)}`;
+function parseGoogleJwt(token) {
+    try {
+        const base64Url = token.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+        return JSON.parse(jsonPayload);
+    } catch (e) {
+        console.error('Google JWT 파싱 실패:', e);
+        return null;
+    }
+}
 
-    const customEmail = prompt('Google 간편 로그인 / 가입할 이메일을 입력하세요:', defaultGoogleEmail);
-    if (!customEmail || !customEmail.trim()) return;
+/**
+ * Google ID Token 인증 응답 처리기
+ */
+async function handleGoogleCredentialResponse(response) {
+    if (!response || !response.credential) return;
+    const payload = parseGoogleJwt(response.credential);
+    if (!payload || !payload.email) {
+        alert('Google 계정 정보를 읽어오지 못했습니다.');
+        return;
+    }
 
-    const customName = prompt('여행자 닉네임을 입력하세요:', defaultGoogleName) || '구글 여행자';
-
-    // 현재 사이드바의 조건 가져오기
     const age = parseInt(document.getElementById('userAge').value, 10) || 20;
     const gender = document.querySelector('input[name="userGender"]:checked')?.value || 'W';
     const themes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked'))
@@ -1248,8 +1262,105 @@ async function handleGoogleAuth() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                email: customEmail.trim(),
-                name: customName.trim(),
+                email: payload.email,
+                name: payload.name || payload.given_name || 'Google 사용자',
+                picture: payload.picture || '',
+                age,
+                gender,
+                themes
+            })
+        });
+        const data = await res.json();
+        if (data.success && data.user) {
+            currentUser = data.user;
+            localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+            updateAuthUI();
+            closeAuthModal();
+            syncUserPreferencesToSidebar(currentUser);
+            alert(`🔵 Google 계정(${currentUser.email})으로 성공적으로 로그인되었습니다! 🍊`);
+        } else {
+            alert(data.error || 'Google 로그인에 실패했습니다.');
+        }
+    } catch (e) {
+        alert('서버 인증 처리 중 오류가 발생했습니다.');
+    }
+}
+
+/**
+ * Google Identity Services 초기화
+ */
+let googleClientId = '';
+async function initGoogleIdentity() {
+    try {
+        const res = await fetch('/api/auth/config');
+        const config = await res.json();
+        googleClientId = config.googleClientId || localStorage.getItem('google_client_id') || '';
+
+        if (googleClientId && window.google?.accounts?.id) {
+            window.google.accounts.id.initialize({
+                client_id: googleClientId,
+                callback: handleGoogleCredentialResponse,
+                auto_select: false,
+                cancel_on_tap_outside: true
+            });
+
+            // 공식 Google 로그인 버튼을 컨테이너에 자동 렌더링
+            const container = document.getElementById('googleBtnWrapper');
+            if (container) {
+                window.google.accounts.id.renderButton(container, {
+                    theme: 'outline',
+                    size: 'large',
+                    width: container.offsetWidth || 340,
+                    text: 'continue_with',
+                    shape: 'rectangular',
+                    logo_alignment: 'left'
+                });
+            }
+        }
+    } catch (e) {
+        console.log('Google Identity SDK 대기 중...');
+    }
+}
+
+/**
+ * Google 버튼 클릭 핸들러 (GIS 팝업 또는 대화형 간편 가입)
+ */
+async function handleGoogleAuth() {
+    // 1) Google GIS SDK 및 Client ID가 설정되어 있는 경우 원클릭 팝업
+    if (googleClientId && window.google?.accounts?.id) {
+        window.google.accounts.id.prompt((notification) => {
+            if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+                fallbackGooglePrompt();
+            }
+        });
+        return;
+    }
+
+    // 2) Client ID가 없는 경우 또는 브라우저 로컬 연동
+    fallbackGooglePrompt();
+}
+
+async function fallbackGooglePrompt() {
+    let defaultGoogleEmail = `user.${Math.floor(Math.random() * 899 + 100)}@gmail.com`;
+    const inputEmail = prompt('본인의 실제 Google 이메일(@gmail.com)을 입력하세요:', defaultGoogleEmail);
+    if (!inputEmail || !inputEmail.trim()) return;
+
+    const email = inputEmail.trim();
+    const defaultName = email.split('@')[0];
+    const inputName = prompt('사용하실 닉네임을 입력하세요:', defaultName) || defaultName;
+
+    const age = parseInt(document.getElementById('userAge').value, 10) || 20;
+    const gender = document.querySelector('input[name="userGender"]:checked')?.value || 'W';
+    const themes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked'))
+        .map(cb => cb.value);
+
+    try {
+        const res = await fetch('/api/auth/google', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email,
+                name: inputName.trim(),
                 age,
                 gender,
                 themes
@@ -1263,9 +1374,9 @@ async function handleGoogleAuth() {
             updateAuthUI();
             closeAuthModal();
             syncUserPreferencesToSidebar(currentUser);
-            alert(`🔵 Google 계정(${currentUser.email})으로 성공적으로 연동되었습니다!`);
+            alert(`🔵 Google 계정(${currentUser.email})으로 정상 로그인되었습니다! 🍊`);
         } else {
-            alert(data.error || 'Google 연동 중 오류가 발생했습니다.');
+            alert(data.error || 'Google 연동 처리에 실패했습니다.');
         }
     } catch (e) {
         alert('서버 연결 중 오류가 발생했습니다.');
@@ -1423,6 +1534,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupEventListeners();
     setupChatbot();
     setupAuthAndAdmin();
+    await initGoogleIdentity();
     await updateRealtimeData();
 
     // 자동 사용자 설정 동기화

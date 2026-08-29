@@ -321,6 +321,15 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
+    // 7) 인증 설정 정보 엔드포인트 (/api/auth/config)
+    if (reqPath === '/api/auth/config' && req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+            googleClientId: process.env.GOOGLE_CLIENT_ID || ''
+        }));
+        return;
+    }
+
     // 7) 관광지 이미지 스마트 서빙 엔드포인트 (/api/spot-image?id=...&name=...)
     if (reqPath === '/api/spot-image') {
         const queryParams = new URLSearchParams(urlParts[1] || '');
