@@ -1212,8 +1212,8 @@ async function handleRegister(e) {
             localStorage.setItem('jeju_user', JSON.stringify(currentUser));
             updateAuthUI();
             closeAuthModal();
-            syncUserPreferencesToSidebar(currentUser);
-            alert(`🎉 회원가입이 완료되었습니다! ${currentUser.name}님 맞춤 큐레이션이 시작됩니다.`);
+            // 가입 후 온보딩 가이드 및 기본 정보 작성창 오픈
+            openOnboardingModal(currentUser);
         } else {
             errorBox.textContent = data.error || '회원가입에 실패했습니다.';
             errorBox.classList.remove('hidden');
@@ -1242,13 +1242,11 @@ function parseGoogleJwt(token) {
 }
 
 /**
- * Google ID Token 인증 응답 처리기
+ * Google 프로필 정보로 로그인 및 신규 온보딩 연동
  */
-async function handleGoogleCredentialResponse(response) {
-    if (!response || !response.credential) return;
-    const payload = parseGoogleJwt(response.credential);
-    if (!payload || !payload.email) {
-        alert('Google 계정 정보를 읽어오지 못했습니다.');
+async function processGoogleUserProfile(profile) {
+    if (!profile || !profile.email) {
+        alert('구글 계정 정보를 가져오지 못했습니다.');
         return;
     }
 
@@ -1262,60 +1260,91 @@ async function handleGoogleCredentialResponse(response) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                email: payload.email,
-                name: payload.name || payload.given_name || 'Google 사용자',
-                picture: payload.picture || '',
+                email: profile.email,
+                name: profile.name || profile.given_name || profile.email.split('@')[0],
+                picture: profile.picture || '',
                 age,
                 gender,
                 themes
             })
         });
         const data = await res.json();
+
         if (data.success && data.user) {
             currentUser = data.user;
             localStorage.setItem('jeju_user', JSON.stringify(currentUser));
             updateAuthUI();
             closeAuthModal();
-            syncUserPreferencesToSidebar(currentUser);
-            alert(`🔵 Google 계정(${currentUser.email})으로 성공적으로 로그인되었습니다! 🍊`);
+
+            // 신규 회원이거나 온보딩 미완료 시 사용 가이드 및 기본 정보 작성창 오픈!
+            if (data.isNew || !currentUser.onboardingCompleted) {
+                openOnboardingModal(currentUser);
+            } else {
+                syncUserPreferencesToSidebar(currentUser);
+                alert(`🔵 Google 계정(${currentUser.email})으로 정상 로그인되었습니다! 🍊`);
+            }
         } else {
-            alert(data.error || 'Google 로그인에 실패했습니다.');
+            alert(data.error || 'Google 연동 처리에 실패했습니다.');
         }
     } catch (e) {
-        alert('서버 인증 처리 중 오류가 발생했습니다.');
+        alert('서버 연결 중 오류가 발생했습니다.');
     }
 }
 
 /**
- * Google Identity Services 초기화
+ * Google ID Token 인증 응답 처리기 (GIS One-Tap / ID Token)
  */
-let googleClientId = '';
+async function handleGoogleCredentialResponse(response) {
+    if (!response || !response.credential) return;
+    const payload = parseGoogleJwt(response.credential);
+    if (payload && payload.email) {
+        await processGoogleUserProfile(payload);
+    }
+}
+
+/**
+ * Google Identity Services & OAuth2 초기화
+ */
+const GOOGLE_DEFAULT_CLIENT_ID = '612435353284-cqpkrenvvrin1b1neubtd7igoceurbtj.apps.googleusercontent.com';
+let googleClientId = GOOGLE_DEFAULT_CLIENT_ID;
+let googleTokenClient = null;
+
 async function initGoogleIdentity() {
     try {
         const res = await fetch('/api/auth/config');
         const config = await res.json();
-        googleClientId = config.googleClientId || localStorage.getItem('google_client_id') || '';
+        googleClientId = config.googleClientId || GOOGLE_DEFAULT_CLIENT_ID;
 
-        if (googleClientId && window.google?.accounts?.id) {
+        // 1) GIS ID Token 클라이언트 초기화
+        if (window.google?.accounts?.id && googleClientId) {
             window.google.accounts.id.initialize({
                 client_id: googleClientId,
                 callback: handleGoogleCredentialResponse,
                 auto_select: false,
                 cancel_on_tap_outside: true
             });
+        }
 
-            // 공식 Google 로그인 버튼을 컨테이너에 자동 렌더링
-            const container = document.getElementById('googleBtnWrapper');
-            if (container) {
-                window.google.accounts.id.renderButton(container, {
-                    theme: 'outline',
-                    size: 'large',
-                    width: container.offsetWidth || 340,
-                    text: 'continue_with',
-                    shape: 'rectangular',
-                    logo_alignment: 'left'
-                });
-            }
+        // 2) GIS OAuth2 Token 클라이언트 초기화 (실제 구글 계정 팝업창 연동)
+        if (window.google?.accounts?.oauth2 && googleClientId) {
+            googleTokenClient = window.google.accounts.oauth2.initTokenClient({
+                client_id: googleClientId,
+                scope: 'https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid',
+                callback: async (tokenResponse) => {
+                    if (tokenResponse && tokenResponse.access_token) {
+                        try {
+                            const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                                headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+                            });
+                            const profile = await userInfoRes.json();
+                            await processGoogleUserProfile(profile);
+                        } catch (err) {
+                            console.error('Google 사용자 정보 조회 실패:', err);
+                            fallbackGooglePrompt();
+                        }
+                    }
+                }
+            });
         }
     } catch (e) {
         console.log('Google Identity SDK 대기 중...');
@@ -1323,11 +1352,15 @@ async function initGoogleIdentity() {
 }
 
 /**
- * Google 버튼 클릭 핸들러 (GIS 팝업 또는 대화형 간편 가입)
+ * Google 버튼 클릭 핸들러 (실제 Google OAuth2 팝업 실행)
  */
 async function handleGoogleAuth() {
-    // 1) Google GIS SDK 및 Client ID가 설정되어 있는 경우 원클릭 팝업
-    if (googleClientId && window.google?.accounts?.id) {
+    if (googleTokenClient) {
+        googleTokenClient.requestAccessToken({ prompt: 'select_account' });
+        return;
+    }
+
+    if (window.google?.accounts?.id && googleClientId) {
         window.google.accounts.id.prompt((notification) => {
             if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
                 fallbackGooglePrompt();
@@ -1336,7 +1369,6 @@ async function handleGoogleAuth() {
         return;
     }
 
-    // 2) Client ID가 없는 경우 또는 브라우저 로컬 연동
     fallbackGooglePrompt();
 }
 
@@ -1349,37 +1381,89 @@ async function fallbackGooglePrompt() {
     const defaultName = email.split('@')[0];
     const inputName = prompt('사용하실 닉네임을 입력하세요:', defaultName) || defaultName;
 
-    const age = parseInt(document.getElementById('userAge').value, 10) || 20;
-    const gender = document.querySelector('input[name="userGender"]:checked')?.value || 'W';
-    const themes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked'))
+    await processGoogleUserProfile({
+        email,
+        name: inputName.trim()
+    });
+}
+
+/**
+ * 온보딩 및 사용 가이드 모달 제어
+ */
+function openOnboardingModal(user) {
+    const modal = document.getElementById('onboardingModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+
+    if (user) {
+        const nameInput = document.getElementById('obName');
+        const ageSelect = document.getElementById('obAge');
+        if (nameInput) nameInput.value = user.name || user.username || '';
+        if (ageSelect && user.age) ageSelect.value = user.age.toString();
+        if (user.gender) {
+            const genderRadio = document.querySelector(`input[name="obGender"][value="${user.gender}"]`);
+            if (genderRadio) genderRadio.checked = true;
+        }
+        if (user.companion) {
+            const compSelect = document.getElementById('obCompanion');
+            if (compSelect) compSelect.value = user.companion;
+        }
+        if (Array.isArray(user.themes) && user.themes.length > 0) {
+            document.querySelectorAll('#obThemesContainer .checkbox-chip').forEach(chip => {
+                const cb = chip.querySelector('input[type="checkbox"]');
+                if (user.themes.includes(cb.value)) {
+                    cb.checked = true;
+                    chip.classList.add('selected');
+                } else {
+                    cb.checked = false;
+                    chip.classList.remove('selected');
+                }
+            });
+        }
+    }
+}
+
+function closeOnboardingModal() {
+    const modal = document.getElementById('onboardingModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+async function handleOnboardingSubmit(e) {
+    e.preventDefault();
+    const name = document.getElementById('obName').value.trim();
+    const age = parseInt(document.getElementById('obAge').value, 10);
+    const gender = document.querySelector('input[name="obGender"]:checked')?.value || 'W';
+    const companion = document.getElementById('obCompanion').value;
+    const themes = Array.from(document.querySelectorAll('#obThemesContainer input[type="checkbox"]:checked'))
         .map(cb => cb.value);
 
     try {
-        const res = await fetch('/api/auth/google', {
+        const res = await fetch('/api/auth/profile', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                email,
-                name: inputName.trim(),
+                id: currentUser ? currentUser.id : null,
+                email: currentUser ? currentUser.email : null,
+                name,
                 age,
                 gender,
+                companion,
                 themes
             })
         });
         const data = await res.json();
-
         if (data.success && data.user) {
             currentUser = data.user;
             localStorage.setItem('jeju_user', JSON.stringify(currentUser));
             updateAuthUI();
-            closeAuthModal();
+            closeOnboardingModal();
             syncUserPreferencesToSidebar(currentUser);
-            alert(`🔵 Google 계정(${currentUser.email})으로 정상 로그인되었습니다! 🍊`);
+            alert(`🍊 ${currentUser.name}님을 위한 실시간 맞춤 여행 큐레이션이 준비되었습니다!`);
         } else {
-            alert(data.error || 'Google 연동 처리에 실패했습니다.');
+            alert(data.error || '프로필 저장에 실패했습니다.');
         }
-    } catch (e) {
-        alert('서버 연결 중 오류가 발생했습니다.');
+    } catch (err) {
+        alert('서버 저장 중 오류가 발생했습니다.');
     }
 }
 
@@ -1517,6 +1601,23 @@ function setupAuthAndAdmin() {
     document.getElementById('loginForm')?.addEventListener('submit', handleLogin);
     document.getElementById('registerForm')?.addEventListener('submit', handleRegister);
     document.getElementById('btnGoogleAuth')?.addEventListener('click', handleGoogleAuth);
+
+    // 온보딩 모달 제어 및 테마 칩 토글
+    document.getElementById('onboardingForm')?.addEventListener('submit', handleOnboardingSubmit);
+    document.getElementById('btnCloseOnboardingModal')?.addEventListener('click', closeOnboardingModal);
+    document.getElementById('onboardingModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'onboardingModal') closeOnboardingModal();
+    });
+
+    document.querySelectorAll('#obThemesContainer .checkbox-chip').forEach(chip => {
+        const checkbox = chip.querySelector('input[type="checkbox"]');
+        if (checkbox) {
+            checkbox.addEventListener('change', () => {
+                if (checkbox.checked) chip.classList.add('selected');
+                else chip.classList.remove('selected');
+            });
+        }
+    });
 
     // 관리자 모달 닫기 및 새로고침
     document.getElementById('btnCloseAdminModal')?.addEventListener('click', closeAdminStatsModal);

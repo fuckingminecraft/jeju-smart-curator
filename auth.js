@@ -256,6 +256,7 @@ function googleAuth({ email, name, picture, age, gender, themes }) {
         themes: Array.isArray(themes) && themes.length > 0 ? themes : ['자연/힐링', '카페/맛집', '해변/포토존'],
         role: 'user',
         provider: 'google',
+        onboardingCompleted: false,
         createdAt: getNowString(),
         lastLoginAt: getNowString()
     };
@@ -265,6 +266,30 @@ function googleAuth({ email, name, picture, age, gender, themes }) {
 
     const { passwordHash, ...safeUser } = newUser;
     return { success: true, user: safeUser, isNew: true };
+}
+
+/**
+ * 사용자 프로필 및 온보딩 정보 업데이트
+ */
+function updateUserProfile(idOrEmail, { name, age, gender, themes, travelStyle, companion }) {
+    const db = loadDB();
+    const cleanId = (idOrEmail || '').trim().toLowerCase();
+    let user = db.users.find(u => u.id === cleanId || u.email.toLowerCase() === cleanId);
+    if (!user) {
+        return { success: false, error: '사용자를 찾을 수 없습니다.' };
+    }
+    if (name) user.name = name.trim();
+    if (age) user.age = parseInt(age, 10);
+    if (gender) user.gender = gender;
+    if (Array.isArray(themes)) user.themes = themes;
+    if (travelStyle) user.travelStyle = travelStyle;
+    if (companion) user.companion = companion;
+    user.onboardingCompleted = true;
+    user.lastLoginAt = getNowString();
+    saveDB(db);
+
+    const { passwordHash, ...safeUser } = user;
+    return { success: true, user: safeUser };
 }
 
 /**
@@ -354,5 +379,6 @@ module.exports = {
     registerUser,
     loginUser,
     googleAuth,
+    updateUserProfile,
     getAdminStats
 };

@@ -13,7 +13,7 @@ const { exec } = require('child_process');
 const { callGeminiAPI, generateSmartFallbackReply } = require('./chatbot');
 
 // 회원가입 및 관리자 통계 모듈 연동
-const { registerUser, loginUser, googleAuth, getAdminStats } = require('./auth');
+const { registerUser, loginUser, googleAuth, updateUserProfile, getAdminStats } = require('./auth');
 
 // .env 파일 자동 로드 함수 (외부 패키지 없이 내장 구현)
 function loadEnvFile() {
@@ -313,7 +313,25 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
-    // 6) 관리자 사용자 통계 엔드포인트 (/api/admin/stats)
+    // 6) 사용자 프로필 및 온보딩 정보 업데이트 (/api/auth/profile)
+    if (reqPath === '/api/auth/profile' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk);
+        req.on('end', () => {
+            try {
+                const payload = JSON.parse(body || '{}');
+                const result = updateUserProfile(payload.id || payload.email, payload);
+                res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify(result));
+            } catch (e) {
+                res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ success: false, error: '프로필 저장 처리 중 오류가 발생했습니다.' }));
+            }
+        });
+        return;
+    }
+
+    // 7) 관리자 사용자 통계 엔드포인트 (/api/admin/stats)
     if (reqPath === '/api/admin/stats' && req.method === 'GET') {
         const result = getAdminStats();
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });

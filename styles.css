@@ -1888,6 +1888,108 @@ body {
 }
 
 /* ==========================================================================
+   User Onboarding & 30s Guide Modal
+   ========================================================================== */
+
+.onboarding-modal-card {
+    max-width: 680px;
+    width: 94%;
+    max-height: 90vh;
+}
+
+.onboarding-modal-header {
+    background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+    border-bottom: 1px solid #fed7aa;
+}
+
+.onboarding-sub {
+    font-size: 12.5px;
+    color: #c2410c;
+    font-weight: 600;
+    margin: 4px 0 0;
+}
+
+.onboarding-modal-body {
+    padding: 20px 24px;
+    gap: 20px;
+    overflow-y: auto;
+}
+
+.onboarding-section-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #1e293b;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.guide-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.guide-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.guide-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    border-color: #cbd5e1;
+}
+
+.guide-card-icon {
+    font-size: 22px;
+}
+
+.guide-card-text strong {
+    font-size: 12px;
+    color: #1e293b;
+    display: block;
+}
+
+.guide-card-text p {
+    font-size: 11px;
+    color: #64748b;
+    margin: 2px 0 0;
+    line-height: 1.4;
+}
+
+.onboarding-profile-section {
+    background: #ffffff;
+    border: 1px solid #fed7aa;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 2px 8px rgba(234, 88, 12, 0.04);
+}
+
+.onboarding-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+@media (max-width: 640px) {
+    .guide-cards-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    .onboarding-modal-body {
+        padding: 16px;
+    }
+}
+
+/* ==========================================================================
    Comprehensive Mobile & Tablet Responsive Media Queries
    ========================================================================== */
 

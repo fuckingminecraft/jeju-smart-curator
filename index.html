@@ -536,6 +536,116 @@
         </div>
     </div>
 
+    <!-- User Onboarding & Usage Guide Modal -->
+    <div id="onboardingModal" class="modal-overlay hidden">
+        <div class="modal-card onboarding-modal-card">
+            <div class="modal-header onboarding-modal-header">
+                <div>
+                    <h3>🍊 제주 스마트 큐레이터 첫 방문을 환영합니다!</h3>
+                    <p class="onboarding-sub">회원 가입이 완료되었습니다. 나만의 여행 취향을 설정하고 30초 핵심 가이드를 확인해보세요.</p>
+                </div>
+                <button id="btnCloseOnboardingModal" class="btn-icon-sm"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="modal-body onboarding-modal-body">
+                <!-- Section 1: 30-Second Feature Guide -->
+                <div class="onboarding-guide-section">
+                    <h4 class="onboarding-section-title"><i class="fa-solid fa-circle-play" style="color: #f97316;"></i> 30초 핵심 사용 방법 가이드</h4>
+                    <div class="guide-cards-grid">
+                        <div class="guide-card">
+                            <div class="guide-card-icon">🛰️</div>
+                            <div class="guide-card-text">
+                                <strong>실시간 기상청 위성 연동</strong>
+                                <p>비나 강풍 등 기상 악화 시 실내 명소를 자동으로 우선 추천합니다.</p>
+                            </div>
+                        </div>
+                        <div class="guide-card">
+                            <div class="guide-card-icon">🗺️</div>
+                            <div class="guide-card-text">
+                                <strong>스마트 지도 & 사진 팝업</strong>
+                                <p>지도의 25개 마커를 누르면 대표 사진과 네이버 검색 링크가 바로 열립니다.</p>
+                            </div>
+                        </div>
+                        <div class="guide-card">
+                            <div class="guide-card-icon">🤖</div>
+                            <div class="guide-card-text">
+                                <strong>AI 여행 챗봇 '귤이'</strong>
+                                <p>우측 하단 귤이를 눌러 날씨별 일정 추천과 맛집 코스를 언제든 질문하세요.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Basic Profile Setup Form -->
+                <div class="onboarding-profile-section">
+                    <h4 class="onboarding-section-title"><i class="fa-solid fa-user-pen" style="color: #ea580c;"></i> 나의 여행자 기본 정보 작성</h4>
+                    <form id="onboardingForm" class="onboarding-form">
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="obName">여행자 닉네임</label>
+                                <input type="text" id="obName" class="form-control" placeholder="홍길동" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="obAge">연령대</label>
+                                <select id="obAge" class="form-control">
+                                    <option value="10">10대 (학생/청소년)</option>
+                                    <option value="20" selected>20대 (청년/MZ)</option>
+                                    <option value="30">30대 (직장인/신혼)</option>
+                                    <option value="40">40대 (가족/자녀동반)</option>
+                                    <option value="50">50대 (중장년/휴양)</option>
+                                    <option value="60">60대 이상 (시니어/힐링)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label>성별</label>
+                                <div class="radio-group" style="margin-top: 4px;">
+                                    <label class="radio-label">
+                                        <input type="radio" name="obGender" value="W" checked>
+                                        <span>여성</span>
+                                    </label>
+                                    <label class="radio-label">
+                                        <input type="radio" name="obGender" value="M">
+                                        <span>남성</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="obCompanion">주요 동반자</label>
+                                <select id="obCompanion" class="form-control">
+                                    <option value="혼자">혼자 (나홀로 여행)</option>
+                                    <option value="연인/커플" selected>연인 / 커플 (데이트)</option>
+                                    <option value="친구들과">친구들과 (우정 여행)</option>
+                                    <option value="아이와 가족">아이와 가족 (자녀 동반)</option>
+                                    <option value="부모님과">부모님과 (효도 여행)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>선호하는 여행 테마 (다중 선택)</label>
+                            <div class="checkbox-grid" id="obThemesContainer">
+                                <label class="checkbox-chip selected"><input type="checkbox" value="자연/힐링" checked> 자연/힐링</label>
+                                <label class="checkbox-chip selected"><input type="checkbox" value="카페/맛집" checked> 카페/맛집</label>
+                                <label class="checkbox-chip selected"><input type="checkbox" value="해변/포토존" checked> 해변/포토존</label>
+                                <label class="checkbox-chip"><input type="checkbox" value="문화/전시"> 문화/전시</label>
+                                <label class="checkbox-chip"><input type="checkbox" value="체험/테마파크"> 체험/테마파크</label>
+                                <label class="checkbox-chip"><input type="checkbox" value="쇼핑/먹거리"> 쇼핑/먹거리</label>
+                                <label class="checkbox-chip"><input type="checkbox" value="등산/자연"> 등산/자연</label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-primary w-100" style="padding: 14px; font-size: 15px; font-weight: 800; border-radius: 12px; margin-top: 8px;">
+                            <i class="fa-solid fa-compass"></i> 맞춤 제주 여행 시작하기
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- App Logic -->
