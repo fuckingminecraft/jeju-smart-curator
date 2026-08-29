@@ -333,7 +333,7 @@ async function fetchRealtimeWeather() {
             const cloudTotal = Math.round(cloudPct / 10); // 0~10할
             const wcode = current.weather_code ?? 0;
 
-            let cloudStatus = cloudTotal >= 9 ? "흐림" : (cloudTotal >= 6 ? "구름많음" : "맑음");
+            let cloudStatus = cloudTotal >= 9 ? "매우흐림" : (cloudTotal >= 6 ? "흐림" : "맑음");
             let condition = cloudStatus;
             if (rain > 0 || (wcode >= 51 && wcode <= 67)) {
                 condition = "비/호우";
@@ -522,7 +522,7 @@ function renderDashboard() {
     const cloudEl = document.getElementById('weatherCloud');
     if (cloudEl) {
         const cVal = currentWeather.cloudTotal !== undefined ? currentWeather.cloudTotal : 3;
-        const cStatus = currentWeather.cloudStatus || (cVal >= 9 ? "흐림" : (cVal >= 6 ? "구름많음" : "맑음"));
+        const cStatus = currentWeather.cloudStatus || (cVal >= 9 ? "매우흐림" : (cVal >= 6 ? "흐림" : "맑음"));
         cloudEl.textContent = `${cVal}/10할 (${cStatus})`;
     }
 
@@ -536,7 +536,7 @@ function renderDashboard() {
         if (currentWeather.condition === "비/호우" || currentWeather.rain > 0) {
             animImg.src = "animation/rainny.gif";
             animImg.alt = "비 애니메이션";
-        } else if (currentWeather.condition === "흐림" || currentWeather.condition === "구름많음" || (currentWeather.cloudTotal && currentWeather.cloudTotal >= 6)) {
+        } else if (currentWeather.condition === "매우흐림" || currentWeather.condition === "흐림" || (currentWeather.cloudTotal && currentWeather.cloudTotal >= 6)) {
             animImg.src = "animation/clouds.gif";
             animImg.alt = "구름 애니메이션";
         } else {
@@ -552,7 +552,7 @@ function renderDashboard() {
     } else if (currentWeather.condition === "강풍/태풍") {
         weatherPill.classList.add('wind');
         weatherImpact.textContent = '해안가/산간 주의';
-    } else if (["구름많음", "흐림"].includes(currentWeather.condition)) {
+    } else if (["흐림", "매우흐림"].includes(currentWeather.condition)) {
         weatherImpact.textContent = '야외/실내 활동 원활';
     } else {
         weatherImpact.textContent = '야외 활동 최적화';

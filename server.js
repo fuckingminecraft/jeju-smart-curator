@@ -85,9 +85,9 @@ function parseKmaStationLine(line, stationMeta) {
 
     let cloudStatus = "맑음";
     if (cloudTotal >= 9) {
-        cloudStatus = "흐림";
+        cloudStatus = "매우흐림";
     } else if (cloudTotal >= 6) {
-        cloudStatus = "구름많음";
+        cloudStatus = "흐림";
     } else {
         cloudStatus = "맑음";
     }
