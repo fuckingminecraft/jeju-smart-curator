@@ -12,6 +12,9 @@ const { exec } = require('child_process');
 // 챗봇 모듈 분리 호출
 const { callGeminiAPI, generateSmartFallbackReply } = require('./chatbot');
 
+// 회원가입 및 관리자 통계 모듈 연동
+const { registerUser, loginUser, googleAuth, getAdminStats } = require('./auth');
+
 // .env 파일 자동 로드 함수 (외부 패키지 없이 내장 구현)
 function loadEnvFile() {
     const envPath = path.join(__dirname, '.env');
@@ -256,7 +259,69 @@ const server = http.createServer(async (req, res) => {
         return;
     }
 
-    // 3) 관광지 이미지 스마트 서빙 엔드포인트 (/api/spot-image?id=...&name=...)
+    // 3) 회원가입 엔드포인트 (/api/auth/register)
+    if (reqPath === '/api/auth/register' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk);
+        req.on('end', () => {
+            try {
+                const payload = JSON.parse(body || '{}');
+                const result = registerUser(payload);
+                res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify(result));
+            } catch (e) {
+                res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ success: false, error: '잘못된 요청 형식입니다.' }));
+            }
+        });
+        return;
+    }
+
+    // 4) 로그인 엔드포인트 (/api/auth/login) - 일반 로그인 및 admin/admin 지원
+    if (reqPath === '/api/auth/login' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk);
+        req.on('end', () => {
+            try {
+                const payload = JSON.parse(body || '{}');
+                const result = loginUser(payload.idOrEmail || payload.email || payload.username, payload.password);
+                res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify(result));
+            } catch (e) {
+                res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ success: false, error: '로그인 처리 중 오류가 발생했습니다.' }));
+            }
+        });
+        return;
+    }
+
+    // 5) Google 원클릭 간편가입 / 로그인 엔드포인트 (/api/auth/google)
+    if (reqPath === '/api/auth/google' && req.method === 'POST') {
+        let body = '';
+        req.on('data', chunk => body += chunk);
+        req.on('end', () => {
+            try {
+                const payload = JSON.parse(body || '{}');
+                const result = googleAuth(payload);
+                res.writeHead(result.success ? 200 : 400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify(result));
+            } catch (e) {
+                res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end(JSON.stringify({ success: false, error: '구글 인증 처리 중 오류가 발생했습니다.' }));
+            }
+        });
+        return;
+    }
+
+    // 6) 관리자 사용자 통계 엔드포인트 (/api/admin/stats)
+    if (reqPath === '/api/admin/stats' && req.method === 'GET') {
+        const result = getAdminStats();
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify(result));
+        return;
+    }
+
+    // 7) 관광지 이미지 스마트 서빙 엔드포인트 (/api/spot-image?id=...&name=...)
     if (reqPath === '/api/spot-image') {
         const queryParams = new URLSearchParams(urlParts[1] || '');
         const id = (queryParams.get('id') || '').trim();

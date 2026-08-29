@@ -1045,13 +1045,388 @@ function setupChatbot() {
 }
 
 // -----------------------------------------------------------------------------
-// 8. 앱 시작 (Entry Point)
+// 8. 사용자 인증(Google 간편가입/로그인) 및 관리자 통계 모듈
+// -----------------------------------------------------------------------------
+let currentUser = JSON.parse(localStorage.getItem('jeju_user') || 'null');
+
+function updateAuthUI() {
+    const container = document.getElementById('userAuthSection');
+    if (!container) return;
+
+    if (!currentUser) {
+        container.innerHTML = `
+            <button id="btnOpenAuthModal" class="btn-auth-action">
+                <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                <span>로그인 / 회원가입</span>
+            </button>
+        `;
+        document.getElementById('btnOpenAuthModal')?.addEventListener('click', openAuthModal);
+    } else {
+        const isAdmin = currentUser.role === 'admin' || currentUser.id === 'admin';
+        const isGoogle = currentUser.provider === 'google';
+        const genderLabel = currentUser.gender === 'W' ? '여성' : '남성';
+        const ageLabel = currentUser.age ? `${currentUser.age}대` : '';
+        const userTag = isAdmin ? '👑 관리자' : (ageLabel ? `${ageLabel}/${genderLabel}` : '');
+
+        container.innerHTML = `
+            <div class="user-logged-wrap">
+                <span class="user-profile-badge ${isGoogle ? 'google-badge' : ''}">
+                    ${isGoogle ? '<i class="fa-brands fa-google" style="color: #4285F4;"></i>' : '<i class="fa-solid fa-user"></i>'}
+                    <strong>${currentUser.name || currentUser.username}</strong>
+                    ${userTag ? `<small style="opacity: 0.85; margin-left: 2px;">(${userTag})</small>` : ''}
+                </span>
+                ${isAdmin ? `
+                    <button id="btnOpenAdminStats" class="btn-admin-dash-btn">
+                        <i class="fa-solid fa-chart-pie"></i> 사용자 통계
+                    </button>
+                ` : ''}
+                <button id="btnLogout" class="btn-logout" title="로그아웃">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        `;
+
+        document.getElementById('btnOpenAdminStats')?.addEventListener('click', openAdminStatsModal);
+        document.getElementById('btnLogout')?.addEventListener('click', handleLogout);
+    }
+}
+
+function syncUserPreferencesToSidebar(user) {
+    if (!user) return;
+    if (user.age) {
+        const ageSelect = document.getElementById('userAge');
+        if (ageSelect) ageSelect.value = user.age.toString();
+    }
+    if (user.gender) {
+        const genderRadio = document.querySelector(`input[name="userGender"][value="${user.gender}"]`);
+        if (genderRadio) genderRadio.checked = true;
+    }
+    if (Array.isArray(user.themes) && user.themes.length > 0) {
+        document.querySelectorAll('#themeFilterContainer .checkbox-chip').forEach(chip => {
+            const cb = chip.querySelector('input[type="checkbox"]');
+            if (user.themes.includes(cb.value)) {
+                cb.checked = true;
+                chip.classList.add('selected');
+            } else {
+                cb.checked = false;
+                chip.classList.remove('selected');
+            }
+        });
+    }
+    renderDashboard();
+}
+
+function openAuthModal(defaultTab = 'login') {
+    const modal = document.getElementById('authModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    switchAuthTab(defaultTab);
+}
+
+function closeAuthModal() {
+    const modal = document.getElementById('authModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.getElementById('loginErrorMsg')?.classList.add('hidden');
+    document.getElementById('registerErrorMsg')?.classList.add('hidden');
+}
+
+function switchAuthTab(tab) {
+    const tabLogin = document.getElementById('tabBtnLogin');
+    const tabReg = document.getElementById('tabBtnRegister');
+    const formLogin = document.getElementById('loginForm');
+    const formReg = document.getElementById('registerForm');
+
+    if (tab === 'login') {
+        tabLogin?.classList.add('active');
+        tabReg?.classList.remove('active');
+        formLogin?.classList.remove('hidden');
+        formReg?.classList.add('hidden');
+    } else {
+        tabReg?.classList.add('active');
+        tabLogin?.classList.remove('active');
+        formReg?.classList.remove('hidden');
+        formLogin?.classList.add('hidden');
+    }
+}
+
+async function handleLogin(e) {
+    e.preventDefault();
+    const idOrEmail = document.getElementById('loginId').value.trim();
+    const password = document.getElementById('loginPassword').value.trim();
+    const errorBox = document.getElementById('loginErrorMsg');
+
+    try {
+        const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idOrEmail, password })
+        });
+        const data = await res.json();
+
+        if (data.success && data.user) {
+            currentUser = data.user;
+            localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+            updateAuthUI();
+            closeAuthModal();
+            syncUserPreferencesToSidebar(currentUser);
+
+            if (currentUser.role === 'admin') {
+                alert('👑 시스템 관리자 계정으로 로그인되었습니다.\n상단 [사용자 통계] 버튼을 눌러 회원 지표를 확인하실 수 있습니다!');
+            } else {
+                alert(`🍊 ${currentUser.name}님, 환영합니다!`);
+            }
+        } else {
+            errorBox.textContent = data.error || '로그인에 실패했습니다.';
+            errorBox.classList.remove('hidden');
+        }
+    } catch (err) {
+        errorBox.textContent = '서버 연결 중 오류가 발생했습니다.';
+        errorBox.classList.remove('hidden');
+    }
+}
+
+async function handleRegister(e) {
+    e.preventDefault();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value.trim();
+    const name = document.getElementById('regName').value.trim();
+    const age = parseInt(document.getElementById('regAge').value, 10);
+    const gender = document.querySelector('input[name="regGender"]:checked')?.value || 'W';
+    const errorBox = document.getElementById('registerErrorMsg');
+
+    // 현재 선택된 테마 필터 가져오기
+    const themes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked'))
+        .map(cb => cb.value);
+
+    try {
+        const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password, name, age, gender, themes })
+        });
+        const data = await res.json();
+
+        if (data.success && data.user) {
+            currentUser = data.user;
+            localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+            updateAuthUI();
+            closeAuthModal();
+            syncUserPreferencesToSidebar(currentUser);
+            alert(`🎉 회원가입이 완료되었습니다! ${currentUser.name}님 맞춤 큐레이션이 시작됩니다.`);
+        } else {
+            errorBox.textContent = data.error || '회원가입에 실패했습니다.';
+            errorBox.classList.remove('hidden');
+        }
+    } catch (err) {
+        errorBox.textContent = '서버 통신 중 오류가 발생했습니다.';
+        errorBox.classList.remove('hidden');
+    }
+}
+
+/**
+ * Google 원클릭 간편가입 / 로그인
+ */
+async function handleGoogleAuth() {
+    // 실제 Google 로그인 또는 편리한 원클릭 가입 시뮬레이션
+    let defaultGoogleEmail = `traveler_${Math.floor(Math.random() * 899 + 100)}@gmail.com`;
+    let defaultGoogleName = `제주여행자_${Math.floor(Math.random() * 89 + 10)}`;
+
+    const customEmail = prompt('Google 간편 로그인 / 가입할 이메일을 입력하세요:', defaultGoogleEmail);
+    if (!customEmail || !customEmail.trim()) return;
+
+    const customName = prompt('여행자 닉네임을 입력하세요:', defaultGoogleName) || '구글 여행자';
+
+    // 현재 사이드바의 조건 가져오기
+    const age = parseInt(document.getElementById('userAge').value, 10) || 20;
+    const gender = document.querySelector('input[name="userGender"]:checked')?.value || 'W';
+    const themes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked'))
+        .map(cb => cb.value);
+
+    try {
+        const res = await fetch('/api/auth/google', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: customEmail.trim(),
+                name: customName.trim(),
+                age,
+                gender,
+                themes
+            })
+        });
+        const data = await res.json();
+
+        if (data.success && data.user) {
+            currentUser = data.user;
+            localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+            updateAuthUI();
+            closeAuthModal();
+            syncUserPreferencesToSidebar(currentUser);
+            alert(`🔵 Google 계정(${currentUser.email})으로 성공적으로 연동되었습니다!`);
+        } else {
+            alert(data.error || 'Google 연동 중 오류가 발생했습니다.');
+        }
+    } catch (e) {
+        alert('서버 연결 중 오류가 발생했습니다.');
+    }
+}
+
+function handleLogout() {
+    if (confirm('로그아웃 하시겠습니까?')) {
+        currentUser = null;
+        localStorage.removeItem('jeju_user');
+        updateAuthUI();
+        alert('로그아웃 되었습니다.');
+    }
+}
+
+/**
+ * 관리자 통계 모달 열기 및 데이터 렌더링
+ */
+async function openAdminStatsModal() {
+    const modal = document.getElementById('adminStatsModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    await loadAndRenderAdminStats();
+}
+
+function closeAdminStatsModal() {
+    const modal = document.getElementById('adminStatsModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+async function loadAndRenderAdminStats() {
+    try {
+        const res = await fetch('/api/admin/stats');
+        const data = await res.json();
+
+        if (!data.success) {
+            alert('통계 데이터를 불러오지 못했습니다.');
+            return;
+        }
+
+        // 1) KPI 요약 카드
+        document.getElementById('kpiTotalUsers').textContent = `${data.summary.totalUsers}명`;
+        document.getElementById('kpiTodayActive').textContent = `${data.summary.todayActiveUsers}명`;
+        document.getElementById('kpiGoogleUsers').textContent = `${data.summary.googleUsers}명`;
+        document.getElementById('kpiLocalUsers').textContent = `${data.summary.localUsers}명`;
+
+        // 2) 연령대별 바 차트
+        const ageContainer = document.getElementById('ageChartContainer');
+        ageContainer.innerHTML = '';
+        const total = Math.max(1, data.summary.totalUsers);
+
+        Object.entries(data.ageDistribution).forEach(([label, count]) => {
+            const percent = Math.round((count / total) * 100);
+            const row = document.createElement('div');
+            row.className = 'bar-row';
+            row.innerHTML = `
+                <span class="bar-label">${label}</span>
+                <div class="bar-track">
+                    <div class="bar-fill" style="width: ${percent}%;"></div>
+                </div>
+                <span class="bar-val">${count}명 (${percent}%)</span>
+            `;
+            ageContainer.appendChild(row);
+        });
+
+        // 3) 성별 비율 바
+        const genderContainer = document.getElementById('genderRatioContainer');
+        const femaleCount = data.genderDistribution['여성(W)'] || 0;
+        const maleCount = data.genderDistribution['남성(M)'] || 0;
+        const femalePercent = Math.round((femaleCount / total) * 100) || 50;
+        const malePercent = 100 - femalePercent;
+
+        genderContainer.innerHTML = `
+            <div class="gender-female" style="width: ${femalePercent}%;">여성 ${femalePercent}% (${femaleCount}명)</div>
+            <div class="gender-male" style="width: ${malePercent}%;">남성 ${malePercent}% (${maleCount}명)</div>
+        `;
+
+        // 4) 인기 여행 테마 랭킹
+        const themesContainer = document.getElementById('themesRankContainer');
+        themesContainer.innerHTML = '';
+        (data.topThemes || []).slice(0, 5).forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.className = 'theme-rank-item';
+            row.innerHTML = `
+                <span><strong>#${idx + 1}</strong> ${item.name}</span>
+                <b>${item.count}명 (${item.percent}%)</b>
+            `;
+            themesContainer.appendChild(row);
+        });
+
+        // 5) 최근 가입 회원 목록 테이블
+        const tableBody = document.getElementById('adminUsersTableBody');
+        tableBody.innerHTML = '';
+        (data.recentUsers || []).forEach(u => {
+            const tr = document.createElement('tr');
+            const providerBadge = u.provider === 'google'
+                ? `<span class="provider-pill google"><i class="fa-brands fa-google"></i> Google</span>`
+                : `<span class="provider-pill local">이메일</span>`;
+            
+            const roleBadge = u.role === 'admin'
+                ? `<span class="role-admin-badge">👑 관리자</span> `
+                : '';
+
+            const themesList = (u.themes || []).map(t => `<span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:10.5px;margin-right:2px;">${t}</span>`).join('');
+
+            tr.innerHTML = `
+                <td>${roleBadge}<strong>${u.name}</strong></td>
+                <td><code style="font-size:11px;">${u.email}</code></td>
+                <td>${providerBadge}</td>
+                <td>${u.age ? u.age + '대' : '-'} / ${u.gender === 'W' ? '여' : '남'}</td>
+                <td>${themesList || '-'}</td>
+                <td style="font-size:11px;color:#64748b;">${u.createdAt || '-'}</td>
+                <td style="font-size:11px;color:#16a34a;font-weight:600;">${u.lastLoginAt ? u.lastLoginAt.slice(5, 16) : '-'}</td>
+            `;
+            tableBody.appendChild(tr);
+        });
+    } catch (e) {
+        console.error('관리자 통계 로드 실패:', e);
+    }
+}
+
+function setupAuthAndAdmin() {
+    updateAuthUI();
+
+    // 탭 전환
+    document.getElementById('tabBtnLogin')?.addEventListener('click', () => switchAuthTab('login'));
+    document.getElementById('tabBtnRegister')?.addEventListener('click', () => switchAuthTab('register'));
+
+    // 모달 닫기
+    document.getElementById('btnCloseAuthModal')?.addEventListener('click', closeAuthModal);
+    document.getElementById('authModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'authModal') closeAuthModal();
+    });
+
+    // 폼 제출
+    document.getElementById('loginForm')?.addEventListener('submit', handleLogin);
+    document.getElementById('registerForm')?.addEventListener('submit', handleRegister);
+    document.getElementById('btnGoogleAuth')?.addEventListener('click', handleGoogleAuth);
+
+    // 관리자 모달 닫기 및 새로고침
+    document.getElementById('btnCloseAdminModal')?.addEventListener('click', closeAdminStatsModal);
+    document.getElementById('adminStatsModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'adminStatsModal') closeAdminStatsModal();
+    });
+    document.getElementById('btnRefreshAdminStats')?.addEventListener('click', loadAndRenderAdminStats);
+}
+
+// -----------------------------------------------------------------------------
+// 9. 앱 시작 (Entry Point)
 // -----------------------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', async () => {
     initMap();
     setupEventListeners();
     setupChatbot();
+    setupAuthAndAdmin();
     await updateRealtimeData();
+
+    // 자동 사용자 설정 동기화
+    if (currentUser) {
+        syncUserPreferencesToSidebar(currentUser);
+    }
 
     // 모바일 회전 및 화면 크기 변경 시 지도 리사이징 보정
     window.addEventListener('resize', () => {
