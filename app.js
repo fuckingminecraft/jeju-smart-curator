@@ -724,14 +724,14 @@ function updateMapMarkers(spotsWithScores) {
             maxWidth: 280,
             minWidth: 240,
             autoPan: true,
-            autoPanPaddingTopLeft: L.point(20, 60),
-            autoPanPaddingBottomRight: L.point(20, 20)
+            autoPanPaddingTopLeft: L.point(20, 95),
+            autoPanPaddingBottomRight: L.point(20, 30)
         });
 
         marker.on('click', () => {
             if (map) {
-                // 장소가 지도 중앙보다 살짝 아래로 오게 하여 상단 사진과 팝업이 온전히 보이도록 오프셋 적용
-                const targetLat = spot.lat + 0.025;
+                // 장소가 지도 중앙보다 확실하게 아래로 오게 하여 상단 사진과 팝업이 온전히 보이도록 충분한 오프셋(+0.055) 적용
+                const targetLat = spot.lat + 0.055;
                 map.flyTo([targetLat, spot.lon], Math.max(map.getZoom(), 12), { duration: 0.6 });
             }
             highlightCard(spot.name);
@@ -1030,11 +1030,11 @@ function renderDashboard() {
                 </div>
             `;
 
-            // 클릭 시 지도를 장소보다 살짝 북쪽(위)으로 이동시켜 팝업과 대표 사진이 상단 잘림 없이 시원하게 표시되도록 설정
+            // 클릭 시 지도를 장소보다 북쪽으로 넉넉히 이동시켜 팝업과 대표 사진이 상단 잘림 없이 시원하게 표시되도록 설정
             card.addEventListener('click', () => {
                 if (map) {
-                    const targetLat = spot.lat + 0.025; // 장소가 중앙보다 살짝 밑으로 위치
-                    map.flyTo([targetLat, spot.lon], 12, { duration: 0.8 });
+                    const targetLat = spot.lat + 0.055; // 장소가 중앙보다 확실하게 밑으로 위치
+                    map.flyTo([targetLat, spot.lon], 12, { duration: 0.7 });
                     setTimeout(() => {
                         markersLayer.eachLayer(marker => {
                             const pos = marker.getLatLng();
@@ -1042,7 +1042,7 @@ function renderDashboard() {
                                 marker.openPopup();
                             }
                         });
-                    }, 400);
+                    }, 350);
                 }
             });
 
