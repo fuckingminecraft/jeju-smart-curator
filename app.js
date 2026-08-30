@@ -1156,49 +1156,89 @@ let chatHistory = [];
 let geminiApiKey = localStorage.getItem('gemini_api_key') || '';
 
 /**
- * 챗봇 마크다운 텍스트 파서
+ * 챗봇 마크다운 텍스트 파서 (marked.js 라이브러리 및 정밀 정규식 엔진 지원)
  */
 function formatChatMarkdown(text) {
     if (!text) return '';
-    let html = text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
 
-    // 볼드체 **텍스트**
+    // 1) marked.js 라이브러리가 로드되어 있으면 최우선 사용
+    if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+        try {
+            return marked.parse(text, { breaks: true, gfm: true });
+        } catch (e) {
+            console.warn('marked.parse error:', e);
+        }
+    }
+
+    // 2) 고성능 자체 내장 마크다운 파서 Fallback
+    let html = text;
+
+    // 코드 블록 (```...```)
+    html = html.replace(/```([\s\S]*?)```/g, (match, code) => {
+        const escaped = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return `<pre><code>${escaped}</code></pre>`;
+    });
+
+    // 인라인 코드 (`...`)
+    html = html.replace(/`([^`]+)`/g, (match, code) => {
+        const escaped = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return `<code>${escaped}</code>`;
+    });
+
+    // 제목 (#, ##, ###)
+    html = html.replace(/^### (.*$)/gim, '<h4>$1</h4>');
+    html = html.replace(/^## (.*$)/gim, '<h3>$1</h3>');
+    html = html.replace(/^# (.*$)/gim, '<h2>$1</h2>');
+
+    // 볼드 (**...** 또는 __...__)
     html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/__(.*?)__/g, '<strong>$1</strong>');
+
+    // 이탤릭 (*...* 또는 _..._)
+    html = html.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
+    html = html.replace(/_([^_]+)_/g, '<em>$1</em>');
+
+    // 구분선 (--- 또는 ***)
+    html = html.replace(/^\s*[-*_]{3,}\s*$/gim, '<hr>');
+
+    // 인용구 (> ...)
+    html = html.replace(/^>\s*(.*$)/gim, '<blockquote>$1</blockquote>');
+
+    // 링크 ([text](url))
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 
     // 리스트 및 문단 처리
     const lines = html.split('\n');
-    let inList = false;
+    let inUl = false;
+    let inOl = false;
     let result = '';
 
     lines.forEach(line => {
         const trimmed = line.trim();
-        if (trimmed.startsWith('• ') || trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-            if (!inList) {
-                result += '<ul>';
-                inList = true;
-            }
-            result += `<li>${trimmed.substring(2)}</li>`;
-        } else if (/^\d+\.\s/.test(trimmed)) {
-            if (!inList) {
-                result += '<ol>';
-                inList = true;
-            }
-            result += `<li>${trimmed.replace(/^\d+\.\s/, '')}</li>`;
+        if (/^[•\-\*]\s+(.*)/.test(trimmed)) {
+            if (inOl) { result += '</ol>'; inOl = false; }
+            if (!inUl) { result += '<ul>'; inUl = true; }
+            result += `<li>${trimmed.replace(/^[•\-\*]\s+/, '')}</li>`;
+        } else if (/^\d+\.\s+(.*)/.test(trimmed)) {
+            if (inUl) { result += '</ul>'; inUl = false; }
+            if (!inOl) { result += '<ol>'; inOl = true; }
+            result += `<li>${trimmed.replace(/^\d+\.\s+/, '')}</li>`;
         } else {
-            if (inList) {
-                result += '</ul>';
-                inList = false;
-            }
+            if (inUl) { result += '</ul>'; inUl = false; }
+            if (inOl) { result += '</ol>'; inOl = false; }
             if (trimmed.length > 0) {
-                result += `<p>${trimmed}</p>`;
+                if (trimmed.startsWith('<h') || trimmed.startsWith('<blockquote') || trimmed.startsWith('<pre') || trimmed.startsWith('<hr')) {
+                    result += trimmed;
+                } else {
+                    result += `<p>${trimmed}</p>`;
+                }
             }
         }
     });
 
-    if (inList) result += '</ul>';
+    if (inUl) result += '</ul>';
+    if (inOl) result += '</ol>';
+
     return result || `<p>${html}</p>`;
 }
 
