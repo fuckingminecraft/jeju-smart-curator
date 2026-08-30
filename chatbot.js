@@ -106,6 +106,7 @@ function callGeminiAPI(apiKey, userMessage, history = [], context = {}) {
             let isHandled = false; 
 
             const req = https.request(options, (res) => {
+                res.setEncoding('utf8');
                 let data = '';
                 res.on('data', chunk => data += chunk);
                 res.on('end', () => {

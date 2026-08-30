@@ -1158,20 +1158,28 @@ let geminiApiKey = localStorage.getItem('gemini_api_key') || '';
 /**
  * 챗봇 마크다운 텍스트 파서 (marked.js 라이브러리 및 정밀 정규식 엔진 지원)
  */
+/**
+ * 챗봇 마크다운 텍스트 파서 (marked.js 라이브러리 및 정밀 정규식 엔진 지원)
+ */
 function formatChatMarkdown(text) {
     if (!text) return '';
 
-    // 1) marked.js 라이브러리가 로드되어 있으면 최우선 사용
-    if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+    // 1) marked.js 라이브러리가 로드되어 있으면 사용
+    if (typeof marked !== 'undefined') {
         try {
-            return marked.parse(text, { breaks: true, gfm: true });
+            if (typeof marked.parse === 'function') {
+                return marked.parse(text, { breaks: true, gfm: true });
+            }
+            if (typeof marked === 'function') {
+                return marked(text);
+            }
         } catch (e) {
             console.warn('marked.parse error:', e);
         }
     }
 
     // 2) 고성능 자체 내장 마크다운 파서 Fallback
-    let html = text;
+    let html = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
     // 코드 블록 (```...```)
     html = html.replace(/```([\s\S]*?)```/g, (match, code) => {
@@ -1180,29 +1188,28 @@ function formatChatMarkdown(text) {
     });
 
     // 인라인 코드 (`...`)
-    html = html.replace(/`([^`]+)`/g, (match, code) => {
+    html = html.replace(/`([^`\n]+)`/g, (match, code) => {
         const escaped = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         return `<code>${escaped}</code>`;
     });
 
     // 제목 (#, ##, ###)
-    html = html.replace(/^### (.*$)/gim, '<h4>$1</h4>');
-    html = html.replace(/^## (.*$)/gim, '<h3>$1</h3>');
-    html = html.replace(/^# (.*$)/gim, '<h2>$1</h2>');
+    html = html.replace(/^###[ \t]+(.*)$/gm, '<h4>$1</h4>');
+    html = html.replace(/^##[ \t]+(.*)$/gm, '<h3>$1</h3>');
+    html = html.replace(/^#[ \t]+(.*)$/gm, '<h2>$1</h2>');
 
-    // 볼드 (**...** 또는 __...__)
-    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    html = html.replace(/__(.*?)__/g, '<strong>$1</strong>');
-
-    // 이탤릭 (*...* 또는 _..._)
-    html = html.replace(/\*([^\*]+)\*/g, '<em>$1</em>');
-    html = html.replace(/_([^_]+)_/g, '<em>$1</em>');
+    // 볼드 및 이탤릭 (***, **, *, __, _)
+    html = html.replace(/\*\*\*([\s\S]+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+    html = html.replace(/\*\*([\s\S]+?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/__([\s\S]+?)__/g, '<strong>$1</strong>');
+    html = html.replace(/\*([^\*\n]+?)\*/g, '<em>$1</em>');
+    html = html.replace(/_([^_\n]+?)_/g, '<em>$1</em>');
 
     // 구분선 (--- 또는 ***)
-    html = html.replace(/^\s*[-*_]{3,}\s*$/gim, '<hr>');
+    html = html.replace(/^[-*_]{3,}[ \t]*$/gm, '<hr>');
 
     // 인용구 (> ...)
-    html = html.replace(/^>\s*(.*$)/gim, '<blockquote>$1</blockquote>');
+    html = html.replace(/^>[ \t]*(.*)$/gm, '<blockquote>$1</blockquote>');
 
     // 링크 ([text](url))
     html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
@@ -1218,19 +1225,19 @@ function formatChatMarkdown(text) {
         if (/^[•\-\*]\s+(.*)/.test(trimmed)) {
             if (inOl) { result += '</ol>'; inOl = false; }
             if (!inUl) { result += '<ul>'; inUl = true; }
-            result += `<li>${trimmed.replace(/^[•\-\*]\s+/, '')}</li>`;
+            result += '<li>' + trimmed.replace(/^[•\-\*]\s+/, '') + '</li>';
         } else if (/^\d+\.\s+(.*)/.test(trimmed)) {
             if (inUl) { result += '</ul>'; inUl = false; }
             if (!inOl) { result += '<ol>'; inOl = true; }
-            result += `<li>${trimmed.replace(/^\d+\.\s+/, '')}</li>`;
+            result += '<li>' + trimmed.replace(/^\d+\.\s+/, '') + '</li>';
         } else {
             if (inUl) { result += '</ul>'; inUl = false; }
             if (inOl) { result += '</ol>'; inOl = false; }
             if (trimmed.length > 0) {
-                if (trimmed.startsWith('<h') || trimmed.startsWith('<blockquote') || trimmed.startsWith('<pre') || trimmed.startsWith('<hr')) {
+                if (/^<h[1-6]|<blockquote|<pre|<hr|<ul|<ol|<li/.test(trimmed)) {
                     result += trimmed;
                 } else {
-                    result += `<p>${trimmed}</p>`;
+                    result += '<p>' + trimmed + '</p>';
                 }
             }
         }

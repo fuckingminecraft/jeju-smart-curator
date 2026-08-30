@@ -190,6 +190,7 @@ const server = http.createServer(async (req, res) => {
 
     const urlParts = req.url.split('?');
     let reqPath = decodeURI(urlParts[0]);
+    req.setEncoding('utf8');
 
     // 1) 제주도 기상청 실시간 API 엔드포인트
     if (reqPath === '/api/weather') {
