@@ -401,7 +401,6 @@ function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
 
 function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAge, userGender, selectedThemes = [], userCompanion = '', userLoc = null) {
     const region = spot.region;
-    const tInfo = (trafficData && trafficData.roads && trafficData.roads[region]) ? trafficData.roads[region] : { score: 70 };
     const cInfo = (congestionData && congestionData[region]) ? congestionData[region] : { score: 70 };
 
     // 권역별 개별 기상관측소 데이터가 있으면 해당 권역 날씨 우선 적용
@@ -418,7 +417,6 @@ function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAg
         wScore = spot.type === "야외" ? 95 : 80;
     }
 
-    const tScore = tInfo.score;
     const cScore = cInfo.score;
 
     // 1) 연령 및 성별 매칭 점수 (최대 10점)
@@ -475,14 +473,13 @@ function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAg
 
     const matchScore = ageBonus + genderBonus + themeBonus + companionBonus + distScore;
 
-    // 종합 가중치: 날씨 28% + 도로교통 18% + 쾌적혼잡 18% + 맞춤/거리 가산점 (최대 40점)
-    const baseScore = (wScore * 0.28) + (tScore * 0.18) + (cScore * 0.18);
+    // 종합 가중치: 날씨 35% + 쾌적혼잡 25% + 맞춤/거리 가산점 (최대 40점)
+    const baseScore = (wScore * 0.35) + (cScore * 0.25);
     const total = Math.min(100, Math.round(baseScore + matchScore));
 
     return {
         total,
         wScore,
-        tScore,
         cScore,
         matchScore,
         themeBonus,
@@ -962,7 +959,7 @@ function renderDashboard() {
                         <span>날씨적합</span> <b>${spot.comfort.wScore}점</b>
                     </div>
                     <div class="breakdown-item">
-                        <span>도로교통</span> <b>${spot.comfort.tScore}점</b>
+                        <span>쾌적혼잡</span> <b>${spot.comfort.cScore}점</b>
                     </div>
                     <div class="breakdown-item">
                         <span>거리점수</span> <b style="color: ${spot.comfort.distScore >= 7 ? '#16a34a' : '#2563eb'};">+${spot.comfort.distScore}점 (${spot.comfort.distanceKm}km)</b>
