@@ -1729,11 +1729,12 @@ async function handleLogin(e) {
             updateAuthUI();
             closeAuthModal();
             syncUserPreferencesToSidebar(currentUser);
+            renderDashboard();
 
             if (currentUser.role === 'admin') {
                 alert('👑 시스템 관리자 계정으로 로그인되었습니다.\n상단 [사용자 통계] 버튼을 눌러 회원 지표를 확인하실 수 있습니다!');
             } else {
-                alert(`🍊 ${currentUser.name}님, 환영합니다!`);
+                alert(`🍊 ${currentUser.name}님, 환영합니다! 저장된 맞춤 여행 프로필과 취향을 불러왔습니다.`);
             }
         } else {
             errorBox.textContent = data.error || '로그인에 실패했습니다.';
@@ -1771,8 +1772,16 @@ async function handleRegister(e) {
             localStorage.setItem('jeju_user', JSON.stringify(currentUser));
             updateAuthUI();
             closeAuthModal();
-            // 가입 후 온보딩 가이드 및 기본 정보 작성창 오픈
-            openOnboardingModal(currentUser);
+            syncUserPreferencesToSidebar(currentUser);
+            renderDashboard();
+
+            // 이미 가입되어 있던 계정이면 기존 프로필 복원 알림
+            if (data.isExisting || currentUser.onboardingCompleted) {
+                alert(`🍊 이미 등록된 계정(${currentUser.name || currentUser.email})입니다. 기존에 설정하신 여행자 프로필과 취향 설정을 안전하게 불러왔습니다!`);
+            } else {
+                // 신규 가입 시 첫 온보딩 모달 오픈
+                openOnboardingModal(currentUser);
+            }
         } else {
             errorBox.textContent = data.error || '회원가입에 실패했습니다.';
             errorBox.classList.remove('hidden');
@@ -1834,13 +1843,14 @@ async function processGoogleUserProfile(profile) {
             localStorage.setItem('jeju_user', JSON.stringify(currentUser));
             updateAuthUI();
             closeAuthModal();
+            syncUserPreferencesToSidebar(currentUser);
+            renderDashboard();
 
             // 신규 회원이거나 온보딩 미완료 시 사용 가이드 및 기본 정보 작성창 오픈!
-            if (data.isNew || !currentUser.onboardingCompleted) {
+            if (data.isNew && !currentUser.onboardingCompleted) {
                 openOnboardingModal(currentUser);
             } else {
-                syncUserPreferencesToSidebar(currentUser);
-                alert(`🔵 Google 계정(${currentUser.email})으로 정상 로그인되었습니다! 🍊`);
+                alert(`🔵 Google 계정(${currentUser.name || currentUser.email})으로 로그인되었습니다. 기존 여행 프로필을 불러왔습니다! 🍊`);
             }
         } else {
             alert(data.error || 'Google 연동 처리에 실패했습니다.');

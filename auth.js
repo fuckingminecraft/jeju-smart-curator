@@ -69,31 +69,49 @@ function getNowString() {
 }
 
 /**
- * 일반 회원가입
+ * 일반 회원가입 (이미 등록된 계정인 경우 기존 프로필을 완벽 보존하여 자동 로그인)
  */
-function registerUser({ email, password, name, age, gender, themes }) {
+function registerUser({ email, password, name, age, gender, themes, companion }) {
     const db = loadDB();
     const cleanEmail = (email || '').trim().toLowerCase();
+    const inputPw = (password || '').trim();
     
-    if (!cleanEmail || !password || !name) {
-        return { success: false, error: '이메일, 비밀번호, 이름을 모두 입력해주세요.' };
+    if (!cleanEmail || !inputPw) {
+        return { success: false, error: '이메일과 비밀번호를 입력해주세요.' };
     }
 
-    if (cleanEmail === 'admin' || db.users.some(u => u.email === cleanEmail || u.username === cleanEmail)) {
-        return { success: false, error: '이미 사용 중인 이메일 또는 아이디입니다.' };
+    if (cleanEmail === 'admin') {
+        return { success: false, error: 'admin 아이디는 관리자 전용입니다.' };
     }
 
+    // 이미 가입된 사용자인지 확인
+    const existingUser = db.users.find(u => u.email.toLowerCase() === cleanEmail || (u.username && u.username.toLowerCase() === cleanEmail));
+    if (existingUser) {
+        // 비밀번호 검증 (기존 비밀번호가 설정된 경우)
+        if (existingUser.passwordHash && existingUser.passwordHash !== inputPw) {
+            return { success: false, error: '이미 등록된 계정입니다. 해당 계정의 올바른 비밀번호를 입력해주세요.' };
+        }
+        // 비밀번호 일치 -> 기존 프로필(이름, 연령, 성별, 테마 등) 완벽 보존 후 로그인 처리
+        existingUser.lastLoginAt = getNowString();
+        saveDB(db);
+        const { passwordHash, ...safeUser } = existingUser;
+        return { success: true, user: safeUser, isExisting: true, isNew: false };
+    }
+
+    // 신규 회원 생성
     const newUser = {
         id: 'usr_' + Date.now(),
         username: cleanEmail.split('@')[0] || cleanEmail,
         email: cleanEmail,
-        passwordHash: password, // 비밀번호
-        name: name.trim(),
+        passwordHash: inputPw,
+        name: (name || cleanEmail.split('@')[0] || '제주 여행자').trim(),
         age: parseInt(age, 10) || 20,
         gender: gender || 'W',
-        themes: Array.isArray(themes) && themes.length > 0 ? themes : ['자연/힐링'],
+        themes: Array.isArray(themes) && themes.length > 0 ? themes : ['자연/힐링', '카페/맛집', '해변/포토존'],
+        companion: companion || '혼자',
         role: 'user',
         provider: 'local',
+        onboardingCompleted: false,
         createdAt: getNowString(),
         lastLoginAt: getNowString()
     };
@@ -102,7 +120,7 @@ function registerUser({ email, password, name, age, gender, themes }) {
     saveDB(db);
 
     const { passwordHash, ...safeUser } = newUser;
-    return { success: true, user: safeUser };
+    return { success: true, user: safeUser, isExisting: false, isNew: true };
 }
 
 /**
