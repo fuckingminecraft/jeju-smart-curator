@@ -1049,14 +1049,52 @@ async function updateRealtimeData() {
     renderDashboard();
 }
 
+function saveSidebarPreferencesToCurrentUser() {
+    const age = parseInt(document.getElementById('userAge')?.value, 10) || 20;
+    const gender = document.querySelector('input[name="userGender"]:checked')?.value || 'W';
+    const themes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked')).map(cb => cb.value);
+
+    if (currentUser) {
+        currentUser.age = age;
+        currentUser.gender = gender;
+        currentUser.themes = themes;
+        localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+        updateAuthUI();
+
+        // 비-게스트 정식 회원은 백그라운드에서 서버 동기화
+        if (!currentUser.isGuest && currentUser.role !== 'guest') {
+            fetch('/api/auth/profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id: currentUser.id,
+                    email: currentUser.email,
+                    username: currentUser.username,
+                    name: currentUser.name,
+                    age,
+                    gender,
+                    companion: currentUser.companion || '혼자',
+                    themes
+                })
+            }).catch(e => console.warn('Sidebar profile background sync error:', e));
+        }
+    }
+}
+
 function setupEventListeners() {
-    // 여행자 프로필 변경
-    document.getElementById('userAge').addEventListener('change', renderDashboard);
+    // 여행자 프로필 변경 즉시 영구 저장 및 큐레이션 실시간 반영
+    document.getElementById('userAge').addEventListener('change', () => {
+        saveSidebarPreferencesToCurrentUser();
+        renderDashboard();
+    });
     document.querySelectorAll('input[name="userGender"]').forEach(radio => {
-        radio.addEventListener('change', renderDashboard);
+        radio.addEventListener('change', () => {
+            saveSidebarPreferencesToCurrentUser();
+            renderDashboard();
+        });
     });
 
-    // 테마 체크박스 클릭 토글
+    // 테마 체크박스 클릭 토글 즉시 영구 저장
     document.querySelectorAll('#themeFilterContainer .checkbox-chip').forEach(chip => {
         const checkbox = chip.querySelector('input[type="checkbox"]');
         checkbox.addEventListener('change', () => {
@@ -1065,6 +1103,7 @@ function setupEventListeners() {
             } else {
                 chip.classList.remove('selected');
             }
+            saveSidebarPreferencesToCurrentUser();
             renderDashboard();
         });
     });
@@ -1381,18 +1420,6 @@ function setupChatbot() {
     const chatForm = document.getElementById('chatForm');
     const chatInput = document.getElementById('chatInput');
 
-    const apiKeyModal = document.getElementById('apiKeyModal');
-    const btnOpenApiKeyModal = document.getElementById('btnOpenApiKeyModal');
-    const btnCloseApiKeyModal = document.getElementById('btnCloseApiKeyModal');
-    const btnSaveApiKey = document.getElementById('btnSaveApiKey');
-    const btnClearApiKey = document.getElementById('btnClearApiKey');
-    const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
-
-    // 저장된 키가 있으면 모달 인풋에 채우기
-    if (geminiApiKey) {
-        geminiApiKeyInput.value = geminiApiKey;
-    }
-
     // 해설사 모드 토글 스위치 및 상단 버튼 이벤트
     const toggleDocentSwitch = document.getElementById('toggleDocentMode');
     if (toggleDocentSwitch) {
@@ -1441,42 +1468,6 @@ function setupChatbot() {
             chatInput.value = '';
             sendChatMessage(text);
         }
-    });
-
-    // API 키 설정 모달
-    btnOpenApiKeyModal.addEventListener('click', () => {
-        geminiApiKeyInput.value = geminiApiKey || '';
-        apiKeyModal.classList.remove('hidden');
-    });
-
-    btnCloseApiKeyModal.addEventListener('click', () => {
-        apiKeyModal.classList.add('hidden');
-    });
-
-    apiKeyModal.addEventListener('click', (e) => {
-        if (e.target === apiKeyModal) {
-            apiKeyModal.classList.add('hidden');
-        }
-    });
-
-    btnSaveApiKey.addEventListener('click', () => {
-        const val = geminiApiKeyInput.value.trim();
-        geminiApiKey = val;
-        if (val) {
-            localStorage.setItem('gemini_api_key', val);
-            alert('Google Gemini API Key가 성공적으로 저장되었습니다! 🍊');
-        } else {
-            localStorage.removeItem('gemini_api_key');
-        }
-        apiKeyModal.classList.add('hidden');
-    });
-
-    btnClearApiKey.addEventListener('click', () => {
-        geminiApiKey = '';
-        geminiApiKeyInput.value = '';
-        localStorage.removeItem('gemini_api_key');
-        alert('API Key가 삭제되었습니다.');
-        apiKeyModal.classList.add('hidden');
     });
 }
 

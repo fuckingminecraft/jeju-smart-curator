@@ -2810,16 +2810,17 @@ body {
 .docent-switch-wrap {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    background: rgba(255, 255, 255, 0.2);
+    gap: 5px;
+    background: rgba(0, 0, 0, 0.06);
     padding: 3px 8px;
     border-radius: 16px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .docent-switch-label {
     font-size: 11px;
     font-weight: 800;
-    color: #ffffff;
+    color: #475569;
     display: flex;
     align-items: center;
     gap: 3px;
@@ -3337,16 +3338,33 @@ body.docent-mode .chip-btn:hover {
     color: #0f172a;
 }
 
+body.docent-mode .chat-messages {
+    background-color: #0b0f19 !important;
+}
+
 body.docent-mode .chat-msg.bot .msg-content {
-    background-color: #1e293b;
-    border-color: #334155;
-    color: #f8fafc;
+    background-color: #131c2e !important;
+    border: 1px solid #1e293b !important;
+    color: #f8fafc !important;
 }
 
 body.docent-mode .chat-msg.user .msg-content {
     background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
     color: #0f172a;
     font-weight: 600;
+}
+
+body.docent-mode .chat-typing {
+    background: transparent !important;
+}
+
+body.docent-mode .typing-bubble {
+    background-color: #131c2e !important;
+    border: 1px solid #1e293b !important;
+}
+
+body.docent-mode .typing-dot {
+    background-color: #f59e0b !important;
 }
 
 body.docent-mode .chat-input-bar {
@@ -3365,16 +3383,68 @@ body.docent-mode .btn-chat-send {
     color: #0f172a;
 }
 
-body.docent-mode .modal-card {
-    background-color: #0f172a;
-    border-color: #1e293b;
-    color: #f8fafc;
+/* Modals in Docent Mode */
+body.docent-mode .modal-card,
+body.docent-mode .onboarding-modal-card,
+body.docent-mode .welcome-choice-card,
+body.docent-mode .guest-restriction-card,
+body.docent-mode .auth-modal-card {
+    background-color: #0f172a !important;
+    border: 1px solid #334155 !important;
+    color: #f8fafc !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6) !important;
 }
 
-body.docent-mode .modal-header {
-    border-bottom-color: #1e293b;
+body.docent-mode .modal-header,
+body.docent-mode .onboarding-modal-header,
+body.docent-mode .auth-modal-header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
+    border-bottom: 1px solid #334155 !important;
 }
 
-body.docent-mode .modal-header h3 {
+body.docent-mode .modal-header h3,
+body.docent-mode .onboarding-modal-header h3,
+body.docent-mode .onboarding-section-title {
+    color: #fbbf24 !important;
+}
+
+body.docent-mode .onboarding-sub {
+    color: #94a3b8 !important;
+}
+
+body.docent-mode .guide-card {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+}
+
+body.docent-mode .guide-card-text strong {
+    color: #f8fafc !important;
+}
+
+body.docent-mode .guide-card-text p {
+    color: #94a3b8 !important;
+}
+
+body.docent-mode .onboarding-profile-section {
+    background: #131c2e !important;
+    border-color: #334155 !important;
+    box-shadow: none !important;
+}
+
+body.docent-mode .auth-tab-btn {
+    color: #94a3b8;
+}
+
+body.docent-mode .auth-tab-btn.active {
     color: #fbbf24;
+    border-bottom-color: #f59e0b;
+}
+
+body.docent-mode .auth-divider span {
+    background: #0f172a;
+    color: #64748b;
+}
+
+body.docent-mode .auth-divider:before {
+    border-color: #1e293b;
 }
