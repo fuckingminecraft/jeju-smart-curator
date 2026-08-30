@@ -1233,14 +1233,18 @@ function updateDocentModeUI() {
     const statusText = document.getElementById('chatStatusText');
     const chatInput = document.getElementById('chatInput');
     const quickChips = document.getElementById('chatQuickChips');
+    const fabIcon = document.getElementById('chatFabIcon');
+    const fabLabel = document.getElementById('chatFabLabel');
 
     if (isDocentMode) {
         document.body.classList.add('docent-mode');
         if (toggleEl) toggleEl.checked = true;
         if (headerBtn) headerBtn.classList.add('active');
         if (avatarIcon) avatarIcon.textContent = '🏛️';
-        if (botName) botName.innerHTML = '귤이 <small style="font-size:11px;color:#fbbf24;font-weight:700;">(해설사)</small>';
-        if (statusText) statusText.innerHTML = '<span class="chat-status-dot" style="background:#f59e0b;"></span>문화관광해설사 가동 중';
+        if (fabIcon) fabIcon.textContent = '🏛️';
+        if (fabLabel) fabLabel.textContent = 'AI관광해설자';
+        if (botName) botName.textContent = 'AI관광해설자';
+        if (statusText) statusText.innerHTML = '<span class="chat-status-dot" style="background:#f59e0b;"></span>문화관광해설 가동 중';
         if (chatInput) chatInput.placeholder = '제주 유적지, 역사, 지질, 설화에 대해 물어보세요...';
 
         if (quickChips) {
@@ -1257,6 +1261,8 @@ function updateDocentModeUI() {
         if (toggleEl) toggleEl.checked = false;
         if (headerBtn) headerBtn.classList.remove('active');
         if (avatarIcon) avatarIcon.textContent = '🍊';
+        if (fabIcon) fabIcon.textContent = '🍊';
+        if (fabLabel) fabLabel.textContent = 'AI 여행 가이드';
         if (botName) botName.textContent = '귤이';
         if (statusText) statusText.innerHTML = '<span class="chat-status-dot"></span>실시간 여행 비서';
         if (chatInput) chatInput.placeholder = '제주 여행에 대해 무엇이든 물어보세요...';
@@ -1279,7 +1285,7 @@ function setDocentMode(enabled) {
     updateDocentModeUI();
 
     const botMsg = isDocentMode
-        ? `🏛️ **[문화관광해설사 모드가 켜졌습니다]**\n\n반갑습니다! 제주의 살아 숨 쉬는 역사와 지질, 옛 설화를 들려드릴 전문 해설사 **귤이**입니다.\n궁금하신 유적지나 명소의 숨은 역사 이야기를 물어보세요!`
+        ? `🏛️ **[AI관광해설자 모드가 켜졌습니다]**\n\n반갑습니다! 제주의 살아 숨 쉬는 역사와 지질, 옛 설화를 들려드릴 전문 **AI관광해설자**입니다.\n궁금하신 유적지나 명소의 숨은 역사 이야기를 물어보세요!`
         : `🍊 **[일반 여행 큐레이터 모드로 전환되었습니다]**\n\n현재 실시간 날씨와 취향에 딱 맞춘 여행 코스와 맛집을 안내해 드릴게요!`;
     appendChatMessage('bot', botMsg);
 }

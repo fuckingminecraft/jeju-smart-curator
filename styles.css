@@ -2811,17 +2811,27 @@ body.docent-mode .select-inline {
     color: #f8fafc;
 }
 
-body.docent-mode .radio-label span {
+body.docent-mode .radio-label {
     background-color: #1e293b;
     border-color: #334155;
     color: #cbd5e1;
 }
 
-body.docent-mode .radio-label input:checked + span {
-    background-color: #f59e0b;
+body.docent-mode .radio-label span {
+    background: transparent !important;
+    color: inherit;
+}
+
+body.docent-mode .radio-label:has(input:checked) {
+    background-color: rgba(245, 158, 11, 0.2);
     border-color: #f59e0b;
-    color: #0f172a;
+    color: #fbbf24;
     font-weight: 800;
+}
+
+body.docent-mode .radio-label input:checked + span {
+    background: transparent !important;
+    color: #fbbf24 !important;
 }
 
 body.docent-mode .checkbox-chip {
