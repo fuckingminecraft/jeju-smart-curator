@@ -182,6 +182,11 @@
                     <input type="text" id="searchInput" placeholder="관광지 이름, 지역, 특징 검색...">
                 </div>
                 <div class="filter-controls">
+                    <button id="btnGetMyLoc" class="btn-location-gps" title="GPS로 내 현재 위치 탐색">
+                        <i class="fa-solid fa-location-crosshairs pulse-gps-icon"></i>
+                        <span id="locLabelText">내 위치 탐색</span>
+                    </button>
+
                     <select id="regionFilter" class="select-inline">
                         <option value="ALL">전체 권역</option>
                         <option value="서부(애월/한림)">서부(애월/한림)</option>
@@ -200,6 +205,7 @@
 
                     <select id="sortFilter" class="select-inline">
                         <option value="score">쾌적도 추천순 (높은 순)</option>
+                        <option value="distance">📍 현위치 가까운순 (거리순)</option>
                         <option value="name">관광지명 가나다순</option>
                     </select>
                 </div>
@@ -210,8 +216,13 @@
                 <!-- Map Container -->
                 <div class="map-wrapper">
                     <div class="map-header">
-                        <span><i class="fa-solid fa-map-location-dot"></i> 실시간 관광지 쾌적도 지도</span>
-                        <small>마커 클릭 시 카드 강조 및 상세 정보 표시</small>
+                        <div>
+                            <span><i class="fa-solid fa-map-location-dot"></i> 실시간 관광지 쾌적도 지도</span>
+                            <small id="mapLocationNotice">📍 기준 위치: 제주국제공항 (거리 계산 중)</small>
+                        </div>
+                        <button id="btnRecenterLoc" class="btn-mini-gps" title="지도에서 내 위치로 이동">
+                            <i class="fa-solid fa-crosshairs"></i> 내 위치
+                        </button>
                     </div>
                     <div id="jejuMap"></div>
                 </div>

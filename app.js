@@ -384,7 +384,22 @@ const REGION_STATION_MAP = {
     "남부(서귀포/중문)": "189"
 };
 
-function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAge, userGender, selectedThemes = [], userCompanion = '') {
+/**
+ * 두 위경도 좌표 간의 구면 대권 거리(Haversine Distance, km) 계산
+ */
+function getDistanceFromLatLonInKm(lat1, lon1, lat2, lon2) {
+    const R = 6371; // 지구 반경 (km)
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+}
+
+function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAge, userGender, selectedThemes = [], userCompanion = '', userLoc = null) {
     const region = spot.region;
     const tInfo = (trafficData && trafficData.roads && trafficData.roads[region]) ? trafficData.roads[region] : { score: 70 };
     const cInfo = (congestionData && congestionData[region]) ? congestionData[region] : { score: 70 };
@@ -434,10 +449,34 @@ function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAg
         }
     }
 
-    const matchScore = ageBonus + genderBonus + themeBonus + companionBonus;
+    // 4) ★ 현위치 기준 거리 계산 및 거리별 차등 점수 (+10점 ~ 0점)
+    let distanceKm = 0;
+    let distScore = 0;
+    let distLabel = '거리 계산 중';
+    if (userLoc && typeof userLoc.lat === 'number' && typeof userLoc.lon === 'number') {
+        distanceKm = getDistanceFromLatLonInKm(userLoc.lat, userLoc.lon, spot.lat, spot.lon);
+        if (distanceKm <= 5.0) {
+            distScore = 10;
+            distLabel = '초근접 (10분 이내)';
+        } else if (distanceKm <= 12.0) {
+            distScore = 7;
+            distLabel = '가까움 (20분 이내)';
+        } else if (distanceKm <= 25.0) {
+            distScore = 4;
+            distLabel = '적정 이동 (35분 이내)';
+        } else if (distanceKm <= 40.0) {
+            distScore = 2;
+            distLabel = '다소 멈 (50분 이내)';
+        } else {
+            distScore = 0;
+            distLabel = '원거리 (1시간 이상)';
+        }
+    }
 
-    // 종합 가중치: 날씨 30% + 도로교통 20% + 쾌적혼잡 20% + 맞춤 가산점 (최대 30점)
-    const baseScore = (wScore * 0.30) + (tScore * 0.20) + (cScore * 0.20);
+    const matchScore = ageBonus + genderBonus + themeBonus + companionBonus + distScore;
+
+    // 종합 가중치: 날씨 28% + 도로교통 18% + 쾌적혼잡 18% + 맞춤/거리 가산점 (최대 40점)
+    const baseScore = (wScore * 0.28) + (tScore * 0.18) + (cScore * 0.18);
     const total = Math.min(100, Math.round(baseScore + matchScore));
 
     return {
@@ -448,6 +487,9 @@ function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAg
         matchScore,
         themeBonus,
         companionBonus,
+        distanceKm: parseFloat(distanceKm.toFixed(1)),
+        distScore,
+        distLabel,
         isThemeMatched: themeBonus > 0
     };
 }
@@ -457,6 +499,16 @@ function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAg
 // -----------------------------------------------------------------------------
 let map = null;
 let markersLayer = null;
+
+// 현위치 상태 관리 (기본값: 제주국제공항)
+let userCurrentLocation = {
+    lat: 33.5066,
+    lon: 126.4929,
+    name: "제주국제공항 (기준 위치)",
+    isRealGps: false
+};
+let userLocationMarker = null;
+let userLocationCircle = null;
 
 /**
  * 점수 구간별 CSS 클래스 반환 (점수가 높을수록 초록색)
@@ -477,6 +529,122 @@ function initMap() {
     }).addTo(map);
 
     markersLayer = L.layerGroup().addTo(map);
+
+    // 지도 빈 공간 클릭 시 해당 위치를 임의 출발/기준 위치로 지정 가능
+    map.on('click', (e) => {
+        const lat = parseFloat(e.latlng.lat.toFixed(4));
+        const lon = parseFloat(e.latlng.lng.toFixed(4));
+        updateUserLocation(lat, lon, `선택한 위치 (${lat}, ${lon})`, false);
+    });
+
+    renderUserLocationOnMap();
+}
+
+/**
+ * 현위치 좌표 업데이트 및 UI/지도 동기화
+ */
+function updateUserLocation(lat, lon, name = "내 현재 위치", isRealGps = true) {
+    userCurrentLocation = { lat, lon, name, isRealGps };
+    const labelEl = document.getElementById('locLabelText');
+    const noticeEl = document.getElementById('mapLocationNotice');
+    const btnLoc = document.getElementById('btnGetMyLoc');
+
+    if (labelEl) labelEl.textContent = isRealGps ? '현위치 실시간 연동 중' : name;
+    if (noticeEl) noticeEl.textContent = `📍 기준 위치: ${name} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+    if (btnLoc) {
+        if (isRealGps) btnLoc.classList.add('active');
+        else btnLoc.classList.remove('active');
+    }
+
+    renderUserLocationOnMap();
+    renderDashboard();
+}
+
+/**
+ * 지도에 현위치 마커 & 탐색 반경 펄스 애니메이션 렌더링
+ */
+function renderUserLocationOnMap() {
+    if (!map) return;
+    if (userLocationMarker) {
+        map.removeLayer(userLocationMarker);
+    }
+    if (userLocationCircle) {
+        map.removeLayer(userLocationCircle);
+    }
+
+    const gpsIcon = L.divIcon({
+        className: 'user-gps-marker-wrap',
+        html: `
+            <div class="user-gps-marker">
+                <div class="user-gps-pulse"></div>
+                <div class="user-gps-dot"><i class="fa-solid fa-location-crosshairs"></i></div>
+            </div>
+        `,
+        iconSize: [40, 40],
+        iconAnchor: [20, 20],
+        popupAnchor: [0, -20]
+    });
+
+    userLocationMarker = L.marker([userCurrentLocation.lat, userCurrentLocation.lon], {
+        icon: gpsIcon,
+        zIndexOffset: 1000
+    }).addTo(map);
+
+    userLocationMarker.bindPopup(`
+        <div style="padding: 4px; font-family: 'Pretendard', sans-serif;">
+            <strong style="color: #2563eb; font-size: 13px;"><i class="fa-solid fa-location-dot"></i> ${userCurrentLocation.name}</strong>
+            <p style="font-size: 11px; color: #64748b; margin: 4px 0 0;">이 위치를 기준으로 모든 관광지 거리와 이동 편의성 가산점이 계산됩니다.</p>
+        </div>
+    `);
+
+    userLocationCircle = L.circle([userCurrentLocation.lat, userCurrentLocation.lon], {
+        radius: 3500,
+        color: '#3b82f6',
+        fillColor: '#60a5fa',
+        fillOpacity: 0.12,
+        weight: 1.5,
+        dashArray: '4, 6'
+    }).addTo(map);
+}
+
+/**
+ * 브라우저 Geolocation API를 통한 실제 GPS 위치 요청
+ */
+function requestCurrentLocation() {
+    if (!navigator.geolocation) {
+        alert('이 브라우저는 위치 정보(GPS)를 지원하지 않습니다.');
+        return;
+    }
+
+    const labelEl = document.getElementById('locLabelText');
+    if (labelEl) labelEl.textContent = 'GPS 탐색 중...';
+
+    navigator.geolocation.getCurrentPosition(
+        (position) => {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+
+            // 제주도 범위 체크 (위도 33.0~33.7, 경도 126.0~127.1)
+            const isInsideJeju = (lat >= 33.0 && lat <= 33.7 && lon >= 126.0 && lon <= 127.1);
+            if (isInsideJeju) {
+                updateUserLocation(lat, lon, "GPS 실시간 내 위치", true);
+                if (map) {
+                    map.flyTo([lat, lon], 12, { duration: 1.2 });
+                    setTimeout(() => userLocationMarker && userLocationMarker.openPopup(), 1300);
+                }
+                alert('📍 현재 위치가 성공적으로 연동되었습니다! 주변 관광지 거리 및 근접 가산점이 적용됩니다.');
+            } else {
+                updateUserLocation(lat, lon, `내 위치 (${lat.toFixed(2)}, ${lon.toFixed(2)})`, true);
+                alert(`📍 현재 위치(${lat.toFixed(2)}, ${lon.toFixed(2)})가 확인되었습니다. 제주도 내 관광지와의 거리가 실시간으로 계산됩니다.`);
+            }
+        },
+        (error) => {
+            console.warn('Geolocation 오류:', error.message);
+            if (labelEl) labelEl.textContent = '제주공항 (기본 위치)';
+            alert('위치 정보 권한이 허용되지 않아 기본 위치(제주국제공항)를 기준으로 거리를 계산합니다.');
+        },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
 }
 
 function updateMapMarkers(spotsWithScores) {
@@ -500,6 +668,10 @@ function updateMapMarkers(spotsWithScores) {
         const spotImgUrl = `/api/spot-image?id=${encodeURIComponent(spot.id || '')}&name=${encodeURIComponent(spot.name)}`;
         const naverSearchUrl = `https://search.naver.com/search.naver?query=${encodeURIComponent(spot.name + ' 제주')}`;
 
+        const distInfo = (spot.comfort.distanceKm !== undefined)
+            ? `<div class="popup-dist"><i class="fa-solid fa-location-arrow" style="color:#2563eb;"></i> 현위치에서 <strong>${spot.comfort.distanceKm} km</strong> (${spot.comfort.distLabel})</div>`
+            : '';
+
         const popupContent = `
             <div class="popup-card">
                 <div class="popup-img-wrap">
@@ -509,6 +681,7 @@ function updateMapMarkers(spotsWithScores) {
                     <div style="font-size: 11px; color: ${scoreColor}; font-weight: 800;">추천 ${idx + 1}위 · 쾌적도 ${spot.comfort.total}점</div>
                     <strong class="popup-title">${spot.name}</strong>
                     <div class="popup-meta">${spot.region} · ${spot.category} (${spot.type})</div>
+                    ${distInfo}
                     <p class="popup-desc">${spot.description}</p>
                     <a href="${naverSearchUrl}" target="_blank" rel="noopener" class="popup-naver-link">
                         <span style="font-size:13px;margin-right:3px;">🟢</span> 네이버에서 자세히 보기 →
@@ -680,7 +853,7 @@ function renderDashboard() {
     const sortFilter = document.getElementById('sortFilter').value;
     const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
 
-    // 4) 관광지 쾌적도 연산 (기본 가이드/선호 카테고리 가산점 +15점 및 동반자 가산점 +5점 대폭 반영)
+    // 4) 관광지 쾌적도 연산 (선호 테마 +15점, 동반자 +5점, 현위치 거리별 +10~0점 가산)
     let evaluatedSpots = TOURIST_SPOTS.map(spot => {
         const comfort = calculateComfort(
             spot,
@@ -690,7 +863,8 @@ function renderDashboard() {
             userAge,
             userGender,
             preferredThemes,
-            userCompanion
+            userCompanion,
+            userCurrentLocation
         );
         return { ...spot, comfort };
     });
@@ -723,6 +897,8 @@ function renderDashboard() {
     // 정렬
     if (sortFilter === 'score') {
         evaluatedSpots.sort((a, b) => b.comfort.total - a.comfort.total);
+    } else if (sortFilter === 'distance') {
+        evaluatedSpots.sort((a, b) => (a.comfort.distanceKm || 0) - (b.comfort.distanceKm || 0));
     } else if (sortFilter === 'name') {
         evaluatedSpots.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     }
@@ -757,12 +933,17 @@ function renderDashboard() {
                 ? `<span class="spot-theme-match"><i class="fa-solid fa-heart"></i> 선호 테마 +15</span>`
                 : '';
 
+            const distBadge = (spot.comfort.distanceKm !== undefined)
+                ? `<span class="spot-distance-badge ${spot.comfort.distanceKm <= 5 ? 'close' : ''}" title="${spot.comfort.distLabel}"><i class="fa-solid fa-location-arrow"></i> ${spot.comfort.distanceKm}km</span>`
+                : '';
+
             card.innerHTML = `
                 <div class="spot-card-top">
                     <div class="spot-title-area">
                         <div class="spot-title-row">
                             <span class="spot-name">#${index + 1} ${spot.name}</span>
                             <span class="spot-category">${spot.category}</span>
+                            ${distBadge}
                             ${themeMatchBadge}
                             <span class="spot-type-tag ${typeClass}">${spot.type}</span>
                         </div>
@@ -784,11 +965,11 @@ function renderDashboard() {
                         <span>도로교통</span> <b>${spot.comfort.tScore}점</b>
                     </div>
                     <div class="breakdown-item">
-                        <span>쾌적혼잡</span> <b>${spot.comfort.cScore}점</b>
+                        <span>거리점수</span> <b style="color: ${spot.comfort.distScore >= 7 ? '#16a34a' : '#2563eb'};">+${spot.comfort.distScore}점 (${spot.comfort.distanceKm}km)</b>
                     </div>
                     <div class="breakdown-item">
                         <span class="target-badge" style="color: ${spot.comfort.matchScore > 10 ? '#ea580c' : '#475569'}; font-weight: 700;">
-                            취향가산: +${spot.comfort.matchScore}점
+                            취향/거리: +${spot.comfort.matchScore}점
                         </span>
                     </div>
                 </div>
@@ -852,6 +1033,15 @@ function setupEventListeners() {
     document.getElementById('typeFilter').addEventListener('change', renderDashboard);
     document.getElementById('sortFilter').addEventListener('change', renderDashboard);
     document.getElementById('searchInput').addEventListener('input', renderDashboard);
+
+    // 현위치 GPS 탐색 및 지도 내 위치 이동
+    document.getElementById('btnGetMyLoc')?.addEventListener('click', requestCurrentLocation);
+    document.getElementById('btnRecenterLoc')?.addEventListener('click', () => {
+        if (map && userCurrentLocation) {
+            map.flyTo([userCurrentLocation.lat, userCurrentLocation.lon], 12, { duration: 1 });
+            if (userLocationMarker) userLocationMarker.openPopup();
+        }
+    });
 
     // 새로고침 버튼
     document.getElementById('btnRefresh').addEventListener('click', () => {
