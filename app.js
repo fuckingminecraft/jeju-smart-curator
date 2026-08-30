@@ -522,25 +522,26 @@ function initMap() {
     if (map) return;
 
     // 제주도 전체 영역 바운더리 (남서쪽 마라도 남단 ~ 북동쪽 우도/성산 권역)
+    // 제주도 및 주변 해역을 안정적으로 포용하는 넉넉한 이동 경계
     const jejuBounds = L.latLngBounds(
-        L.latLng(33.00, 126.00), // 남서쪽 (SW)
-        L.latLng(33.70, 127.10)  // 북동쪽 (NE)
+        L.latLng(32.50, 125.30), // 남서쪽 (SW)
+        L.latLng(34.30, 127.80)  // 북동쪽 (NE)
     );
 
     map = L.map('jejuMap', {
         center: [33.38, 126.55],
         zoom: 10,
-        minZoom: 9,            // 축소 제한: 제주도 전체 뷰 밑으로는 더 이상 축소되지 않음
-        maxZoom: 18,           // 확대 제한: 명소 상세 거리뷰까지 확대 가능
-        maxBounds: jejuBounds, // 이동 제한: 제주도 영역 밖으로 화면 이탈 방지
-        maxBoundsViscosity: 0.9 // 경계선 탄력 고정
+        minZoom: 9,            // 축소 제한: 제주도 전체 뷰 유지
+        maxZoom: 18,           // 확대 제한: 상세 거리뷰까지 확대 가능
+        maxBounds: jejuBounds, // 이동 제한: 제주도 영역 밖 과도한 이탈 방지
+        maxBoundsViscosity: 0.6 // 경계선 부드러운 탄력 고정
     });
 
+    // tileLayer의 인위적인 bounds 제한을 제거하여 최대 축소 시에도 타일이 끊김 없이 렌더링되도록 보장
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        minZoom: 9,
-        maxZoom: 18,
-        bounds: jejuBounds
+        minZoom: 8,
+        maxZoom: 19
     }).addTo(map);
 
     markersLayer = L.layerGroup().addTo(map);

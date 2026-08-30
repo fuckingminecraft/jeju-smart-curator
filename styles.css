@@ -763,6 +763,11 @@ body {
     border-radius: var(--radius-md);
     overflow: hidden;
     border: 1px solid var(--border-color);
+    background-color: #aad3df;
+}
+
+body.docent-mode #jejuMap {
+    background-color: #0b0f19;
 }
 
 /* Spots List Wrapper */
