@@ -1824,14 +1824,41 @@ async function handleGoogleCredentialResponse(response) {
 }
 
 /**
- * Google Identity Services & OAuth2 초기화
+ * Google Identity Services & OAuth2 초기화 및 핸들러
  */
 const GOOGLE_DEFAULT_CLIENT_ID = '612435353284-cqpkrenvvrin1b1neubtd7igoceurbtj.apps.googleusercontent.com';
 let googleClientId = GOOGLE_DEFAULT_CLIENT_ID;
 let googleTokenClient = null;
 
+/**
+ * 모바일 및 리디렉션 OAuth2 완료 후 URL 해시의 access_token 자동 파싱
+ */
+async function checkUrlOAuthToken() {
+    if (window.location.hash) {
+        const hash = window.location.hash.substring(1);
+        const params = new URLSearchParams(hash);
+        const accessToken = params.get('access_token');
+        if (accessToken) {
+            window.history.replaceState(null, null, window.location.pathname + window.location.search);
+            try {
+                const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                    headers: { Authorization: `Bearer ${accessToken}` }
+                });
+                const profile = await userInfoRes.json();
+                if (profile && profile.email) {
+                    await processGoogleUserProfile(profile);
+                }
+            } catch (err) {
+                console.error('Google OAuth URL 토큰 파싱 실패:', err);
+            }
+        }
+    }
+}
+
 async function initGoogleIdentity() {
     try {
+        await checkUrlOAuthToken();
+
         const res = await fetch('/api/auth/config');
         const config = await res.json();
         googleClientId = config.googleClientId || GOOGLE_DEFAULT_CLIENT_ID;
@@ -1852,11 +1879,6 @@ async function initGoogleIdentity() {
                 client_id: googleClientId,
                 scope: 'https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid',
                 callback: async (tokenResponse) => {
-                    if (tokenResponse && tokenResponse.error) {
-                        console.error('Google OAuth Error:', tokenResponse.error);
-                        showGoogleOriginHelp(tokenResponse.error);
-                        return;
-                    }
                     if (tokenResponse && tokenResponse.access_token) {
                         try {
                             const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
@@ -1866,13 +1888,8 @@ async function initGoogleIdentity() {
                             await processGoogleUserProfile(profile);
                         } catch (err) {
                             console.error('Google 사용자 정보 조회 실패:', err);
-                            fallbackGooglePrompt();
                         }
                     }
-                },
-                error_callback: (err) => {
-                    console.error('Google OAuth2 Error Callback:', err);
-                    showGoogleOriginHelp(err);
                 }
             });
         }
@@ -1881,57 +1898,47 @@ async function initGoogleIdentity() {
     }
 }
 
-function showGoogleOriginHelp(err) {
-    const usePrompt = confirm(
-        "⚠️ Google OAuth 설정 안내\n\n" +
-        "Google Cloud Console에서 [승인된 자바스크립트 원본]에 'http://localhost:3000' 등록이 필요합니다.\n\n" +
-        "지금 바로 본인의 실제 이메일로 1초 간편가입/로그인을 진행하시겠습니까?"
-    );
-    if (usePrompt) {
-        fallbackGooglePrompt();
-    }
-}
-
 /**
- * Google 버튼 클릭 핸들러 (실제 Google OAuth2 팝업 실행)
+ * Google 버튼 클릭 핸들러 (실제 Google OAuth2 팝업 또는 표준 모바일 리디렉션)
  */
 async function handleGoogleAuth() {
+    // 1) GIS Token Client 팝업 시도
     if (googleTokenClient) {
         try {
             googleTokenClient.requestAccessToken({ prompt: 'select_account' });
             return;
         } catch (e) {
-            console.error('Google Auth 실행 에러:', e);
-            fallbackGooglePrompt();
-            return;
+            console.warn('Google Token Client 팝업 요청 실패, 웹 리디렉션 시도:', e);
         }
     }
 
-    if (window.google?.accounts?.id && googleClientId) {
-        window.google.accounts.id.prompt((notification) => {
-            if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-                fallbackGooglePrompt();
-            }
-        });
-        return;
+    // 2) 클라이언트 미초기화 시 초기화 후 즉시 요청
+    if (window.google?.accounts?.oauth2 && googleClientId) {
+        try {
+            googleTokenClient = window.google.accounts.oauth2.initTokenClient({
+                client_id: googleClientId,
+                scope: 'https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid',
+                callback: async (tokenResponse) => {
+                    if (tokenResponse && tokenResponse.access_token) {
+                        const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                            headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+                        });
+                        const profile = await userInfoRes.json();
+                        await processGoogleUserProfile(profile);
+                    }
+                }
+            });
+            googleTokenClient.requestAccessToken({ prompt: 'select_account' });
+            return;
+        } catch (e) {
+            console.warn('Google initTokenClient 즉시 실행 실패:', e);
+        }
     }
 
-    fallbackGooglePrompt();
-}
-
-async function fallbackGooglePrompt() {
-    let defaultGoogleEmail = `user.${Math.floor(Math.random() * 899 + 100)}@gmail.com`;
-    const inputEmail = prompt('본인의 실제 Google 이메일(@gmail.com)을 입력하세요:', defaultGoogleEmail);
-    if (!inputEmail || !inputEmail.trim()) return;
-
-    const email = inputEmail.trim();
-    const defaultName = email.split('@')[0];
-    const inputName = prompt('사용하실 닉네임을 입력하세요:', defaultName) || defaultName;
-
-    await processGoogleUserProfile({
-        email,
-        name: inputName.trim()
-    });
+    // 3) 모바일/인앱브라우저 팝업 차단 환경을 위한 표준 Google OAuth2 웹 브라우저 인증 리디렉션
+    const redirectUri = window.location.origin + window.location.pathname;
+    const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(googleClientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${encodeURIComponent('https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid')}&prompt=select_account`;
+    window.location.href = authUrl;
 }
 
 let isOnboardingEditMode = false;
