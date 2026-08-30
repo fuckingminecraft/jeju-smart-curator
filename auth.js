@@ -182,12 +182,12 @@ function googleAuth({ email, name, picture, age, gender, themes }) {
     let user = db.users.find(u => u.email.toLowerCase() === cleanEmail);
 
     if (user) {
-        // 기존 회원 -> 로그인 처리
+        // 기존 회원 -> 로그인 처리 (기존 프로필 완벽 보존)
         user.lastLoginAt = getNowString();
         if (picture) user.picture = picture;
         saveDB(db);
         const { passwordHash, ...safeUser } = user;
-        return { success: true, user: safeUser, isNew: false };
+        return { success: true, user: safeUser, isNew: false, isExisting: true };
     }
 
     // 신규 회원 -> 구글 정보 기반 자동 가입

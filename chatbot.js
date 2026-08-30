@@ -6,8 +6,10 @@
 const https = require('https');
 
 const CANDIDATE_MODELS = [
+    'gemini-2.0-flash',
     'gemini-1.5-flash-latest',
     'gemini-1.5-flash',
+    'gemini-1.5-pro',
     'gemini-flash-lite-latest',
     'gemini-flash-latest',
     'gemini-pro-latest'

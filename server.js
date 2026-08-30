@@ -177,6 +177,22 @@ function fetchJejuWeather() {
     });
 }
 
+// 기상청 관측소 과호출 방지용 인메모리 캐시 (45초)
+let cachedWeatherData = null;
+let lastWeatherFetchTime = 0;
+const WEATHER_CACHE_TTL_MS = 45 * 1000;
+
+async function getCachedJejuWeather() {
+    const now = Date.now();
+    if (cachedWeatherData && (now - lastWeatherFetchTime < WEATHER_CACHE_TTL_MS)) {
+        return cachedWeatherData;
+    }
+    const freshData = await fetchJejuWeather();
+    cachedWeatherData = freshData;
+    lastWeatherFetchTime = now;
+    return freshData;
+}
+
 const server = http.createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -192,10 +208,10 @@ const server = http.createServer(async (req, res) => {
     let reqPath = decodeURI(urlParts[0]);
     req.setEncoding('utf8');
 
-    // 1) 제주도 기상청 실시간 API 엔드포인트
+    // 1) 제주도 기상청 실시간 API 엔드포인트 (인메모리 캐시 적용)
     if (reqPath === '/api/weather') {
         try {
-            const weatherData = await fetchJejuWeather();
+            const weatherData = await getCachedJejuWeather();
             res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
             res.end(JSON.stringify(weatherData));
         } catch (err) {

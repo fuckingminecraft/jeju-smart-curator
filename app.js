@@ -878,8 +878,8 @@ function renderDashboard() {
     }
 
     // 3) 사용자 입력 및 프로필 선호도 수집
-    const userAge = parseInt(document.getElementById('userAge').value, 10);
-    const userGender = document.querySelector('input[name="userGender"]:checked').value;
+    const userAge = parseInt(document.getElementById('userAge')?.value || '20', 10);
+    const userGender = document.querySelector('input[name="userGender"]:checked')?.value || 'W';
     
     // 테마 체크박스 선택값
     const selectedThemes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked'))
@@ -891,9 +891,9 @@ function renderDashboard() {
         : selectedThemes;
 
     // 필터 드롭다운 값 (regionFilter는 상단에서 선언됨)
-    const typeFilter = document.getElementById('typeFilter').value;
-    const sortFilter = document.getElementById('sortFilter').value;
-    const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+    const typeFilter = document.getElementById('typeFilter')?.value || 'ALL';
+    const sortFilter = document.getElementById('sortFilter')?.value || 'score';
+    const searchQuery = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
 
     // 4) 관광지 쾌적도 연산 (선호 테마 +15점, 동반자 +5점, 현위치 거리별 +10~0점 가산)
     let evaluatedSpots = TOURIST_SPOTS.map(spot => {
@@ -1125,11 +1125,34 @@ function setupEventListeners() {
         });
     });
 
-    // 필터 및 검색
-    document.getElementById('regionFilter').addEventListener('change', renderDashboard);
-    document.getElementById('typeFilter').addEventListener('change', renderDashboard);
-    document.getElementById('sortFilter').addEventListener('change', renderDashboard);
-    document.getElementById('searchInput').addEventListener('input', renderDashboard);
+    // 필터 및 검색 (검색어 입력 시 120ms 디바운스로 반응성 최적화)
+    let searchDebounceTimer = null;
+    document.getElementById('searchInput')?.addEventListener('input', () => {
+        if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => {
+            renderDashboard();
+        }, 120);
+    });
+
+    const regionCenterMap = {
+        '제주시내(북부)': [33.5066, 126.5282],
+        '서부(애월/한림)': [33.4150, 126.3108],
+        '동부(성산/구좌)': [33.4584, 126.8990],
+        '남부(서귀포/중문)': [33.2541, 126.5000],
+        '산간/중산간': [33.3617, 126.5292]
+    };
+
+    document.getElementById('regionFilter')?.addEventListener('change', (e) => {
+        renderDashboard();
+        const selectedReg = e.target.value;
+        if (map && regionCenterMap[selectedReg]) {
+            const [lat, lon] = regionCenterMap[selectedReg];
+            map.flyTo([lat, lon], 11, { duration: 0.8 });
+        }
+    });
+
+    document.getElementById('typeFilter')?.addEventListener('change', renderDashboard);
+    document.getElementById('sortFilter')?.addEventListener('change', renderDashboard);
 
     // 현위치 GPS 탐색 및 지도 내 위치 이동
     document.getElementById('btnGetMyLoc')?.addEventListener('click', requestCurrentLocation);
@@ -1141,7 +1164,7 @@ function setupEventListeners() {
     });
 
     // 새로고침 버튼
-    document.getElementById('btnRefresh').addEventListener('click', () => {
+    document.getElementById('btnRefresh')?.addEventListener('click', () => {
         updateRealtimeData();
     });
 
@@ -1172,9 +1195,6 @@ function setupEventListeners() {
 let chatHistory = [];
 let geminiApiKey = localStorage.getItem('gemini_api_key') || '';
 
-/**
- * 챗봇 마크다운 텍스트 파서 (marked.js 라이브러리 및 정밀 정규식 엔진 지원)
- */
 /**
  * 챗봇 마크다운 텍스트 파서 (marked.js 라이브러리 및 정밀 정규식 엔진 지원)
  */
