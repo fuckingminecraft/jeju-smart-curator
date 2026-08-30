@@ -1565,6 +1565,11 @@ function closeAuthModal() {
     modal.classList.add('hidden');
     document.getElementById('loginErrorMsg')?.classList.add('hidden');
     document.getElementById('registerErrorMsg')?.classList.add('hidden');
+
+    // 비로그인 상태에서 인증창을 닫으면 로그인 vs 게스트 선택창을 다시 표시
+    if (!currentUser) {
+        showWelcomeChoiceModal();
+    }
 }
 
 function switchAuthTab(tab) {
@@ -2159,16 +2164,13 @@ function setupAuthAndAdmin() {
     });
     document.getElementById('btnRefreshAdminStats')?.addEventListener('click', loadAndRenderAdminStats);
 
-    // 첫 방문 선택 모달 (로그인 vs 게스트)
+    // 첫 방문 선택 모달 (로그인 vs 게스트 - 여백 클릭해도 닫히지 않음)
     document.getElementById('btnChoiceLogin')?.addEventListener('click', () => {
         closeWelcomeChoiceModal();
         openAuthModal('login');
     });
     document.getElementById('btnChoiceGuest')?.addEventListener('click', () => {
         startGuestSession();
-    });
-    document.getElementById('welcomeChoiceModal')?.addEventListener('click', (e) => {
-        if (e.target.id === 'welcomeChoiceModal') closeWelcomeChoiceModal();
     });
 
     // 게스트 귤이 챗봇 제한 안내 모달
