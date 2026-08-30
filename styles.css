@@ -1098,27 +1098,109 @@ body {
     line-height: 1.4;
 }
 
-.popup-naver-link {
-    display: inline-flex;
-    align-items: center;
-    background: #03c75a;
-    color: #ffffff;
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 11.5px;
-    font-weight: 700;
-    text-decoration: none;
-    transition: background 0.2s, transform 0.15s;
-    gap: 2px;
+.popup-btn-grid {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
 }
 
-.popup-naver-link:hover {
-    background: #02b350;
+.popup-navi-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #03C75A 0%, #00b04b 100%);
+    color: #ffffff !important;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-decoration: none;
+    flex: 1.2;
+    transition: background 0.2s, transform 0.15s;
+    gap: 4px;
+    box-shadow: 0 2px 4px rgba(3, 199, 90, 0.2);
+}
+
+.popup-navi-btn:hover {
+    background: linear-gradient(135deg, #02b350 0%, #009c42 100%);
     transform: translateY(-1px);
 }
 
-.popup-naver-link img {
-    filter: brightness(10);
+.popup-naver-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.15s;
+    gap: 3px;
+    flex: 0.8;
+}
+
+.popup-naver-link:hover {
+    background: #e2e8f0;
+    transform: translateY(-1px);
+    color: #0f172a;
+}
+
+/* Spot Card Action Row & Buttons */
+.spot-action-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.btn-naver-navi {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #03C75A 0%, #00b04b 100%);
+    color: #ffffff;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(3, 199, 90, 0.25);
+    transition: all 0.2s ease;
+    flex: 1;
+}
+
+.btn-naver-navi:hover {
+    background: linear-gradient(135deg, #02b350 0%, #009c42 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(3, 199, 90, 0.35);
+    color: #ffffff;
+}
+
+.btn-naver-search {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: #f8fafc;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.15s ease;
+}
+
+.btn-naver-search:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+    border-color: #94a3b8;
 }
 
 /* Sidebar Toggle for Mobile */

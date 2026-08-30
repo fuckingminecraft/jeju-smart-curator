@@ -644,6 +644,20 @@ function requestCurrentLocation() {
     );
 }
 
+/**
+ * 현위치에서 목적지 관광지까지의 네이버 지도 실시간 길찾기/내비게이션 URL 생성
+ */
+function getNaverNaviUrl(spot) {
+    const sLat = userCurrentLocation?.lat || 33.5066;
+    const sLng = userCurrentLocation?.lon || 126.4929;
+    const sName = userCurrentLocation?.name || '내 현재 위치';
+    const eLat = spot.lat;
+    const eLng = spot.lon;
+    const eName = spot.name;
+
+    return `https://map.naver.com/p/directions/${sLng},${sLat},${encodeURIComponent(sName)}/${eLng},${eLat},${encodeURIComponent(eName)}/-/car`;
+}
+
 function updateMapMarkers(spotsWithScores) {
     if (!markersLayer) return;
     markersLayer.clearLayers();
@@ -663,6 +677,7 @@ function updateMapMarkers(spotsWithScores) {
         const marker = L.marker([spot.lat, spot.lon], { icon: customIcon });
         
         const spotImgUrl = `/api/spot-image?id=${encodeURIComponent(spot.id || '')}&name=${encodeURIComponent(spot.name)}`;
+        const naverNaviUrl = getNaverNaviUrl(spot);
         const naverSearchUrl = `https://search.naver.com/search.naver?query=${encodeURIComponent(spot.name + ' 제주')}`;
 
         const distInfo = (spot.comfort.distanceKm !== undefined)
@@ -680,9 +695,14 @@ function updateMapMarkers(spotsWithScores) {
                     <div class="popup-meta">${spot.region} · ${spot.category} (${spot.type})</div>
                     ${distInfo}
                     <p class="popup-desc">${spot.description}</p>
-                    <a href="${naverSearchUrl}" target="_blank" rel="noopener" class="popup-naver-link">
-                        <span style="font-size:13px;margin-right:3px;">🟢</span> 네이버에서 자세히 보기 →
-                    </a>
+                    <div class="popup-btn-grid">
+                        <a href="${naverNaviUrl}" target="_blank" rel="noopener" class="popup-navi-btn" title="현위치에서 ${spot.name}까지 네이버 지도 실시간 길찾기/내비 열기">
+                            <i class="fa-solid fa-diamond-turn-right"></i> 네이버 내비 길찾기
+                        </a>
+                        <a href="${naverSearchUrl}" target="_blank" rel="noopener" class="popup-naver-link" title="네이버 검색 정보">
+                            <span style="font-size:12px;">🟢</span> 상세
+                        </a>
+                    </div>
                 </div>
             </div>
         `;
@@ -934,6 +954,9 @@ function renderDashboard() {
                 ? `<span class="spot-distance-badge ${spot.comfort.distanceKm <= 5 ? 'close' : ''}" title="${spot.comfort.distLabel}"><i class="fa-solid fa-location-arrow"></i> ${spot.comfort.distanceKm}km</span>`
                 : '';
 
+            const naverNaviUrl = getNaverNaviUrl(spot);
+            const naverSearchUrl = `https://search.naver.com/search.naver?query=${encodeURIComponent(spot.name + ' 제주')}`;
+
             card.innerHTML = `
                 <div class="spot-card-top">
                     <div class="spot-title-area">
@@ -969,6 +992,16 @@ function renderDashboard() {
                             취향/거리: +${spot.comfort.matchScore}점
                         </span>
                     </div>
+                </div>
+                <div class="spot-action-row">
+                    <a href="${naverNaviUrl}" target="_blank" rel="noopener" class="btn-naver-navi" title="현위치에서 ${spot.name}까지 네이버 지도 실시간 길찾기/내비 열기" onclick="event.stopPropagation();">
+                        <i class="fa-solid fa-diamond-turn-right"></i>
+                        <span>네이버 지도 내비 길찾기</span>
+                    </a>
+                    <a href="${naverSearchUrl}" target="_blank" rel="noopener" class="btn-naver-search" title="네이버에서 상세 검색" onclick="event.stopPropagation();">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        <span>상세정보</span>
+                    </a>
                 </div>
             `;
 
