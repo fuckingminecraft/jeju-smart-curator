@@ -1383,56 +1383,64 @@ body {
 .chat-header {
     background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
     border-bottom: 1px solid #fed7aa;
-    padding: 14px 18px;
+    padding: 11px 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 6px;
 }
 
 .chat-header-title {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
 }
 
 .chat-avatar {
-    font-size: 24px;
+    font-size: 18px;
     background: #ffffff;
-    width: 38px;
-    height: 38px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    flex-shrink: 0;
 }
 
 .chat-header-title h4 {
-    font-size: 15px;
+    font-size: 13.5px;
     font-weight: 800;
     color: #1e293b;
     margin: 0;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    white-space: nowrap;
 }
 
 .chat-model-badge {
-    font-size: 10px;
+    font-size: 9.5px;
     background: #ea580c;
     color: white;
-    padding: 1px 6px;
-    border-radius: 10px;
+    padding: 1px 5px;
+    border-radius: 8px;
     font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .chat-status {
-    font-size: 11px;
+    font-size: 10.5px;
     color: #64748b;
     display: flex;
     align-items: center;
     gap: 4px;
-    margin-top: 2px;
+    margin-top: 1px;
+    white-space: nowrap;
 }
 
 .chat-status-dot {
@@ -1444,15 +1452,37 @@ body {
 
 .chat-header-actions {
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.docent-switch-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(0, 0, 0, 0.06);
+    padding: 2px 6px;
+    border-radius: 12px;
+    flex-shrink: 0;
+}
+
+.docent-switch-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
 }
 
 .btn-icon-sm {
     background: transparent;
     border: none;
     color: #64748b;
-    width: 30px;
-    height: 30px;
+    width: 26px;
+    height: 26px;
     border-radius: 6px;
     cursor: pointer;
     display: flex;
@@ -3195,6 +3225,41 @@ body.docent-mode .chat-window {
 body.docent-mode .chat-header {
     background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
     border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+body.docent-mode .chat-header-title h4 {
+    color: #fbbf24 !important;
+}
+
+body.docent-mode .chat-header-title h4 span {
+    color: #fbbf24 !important;
+}
+
+body.docent-mode .chat-avatar {
+    background: #1e293b !important;
+    border: 1px solid #334155 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.docent-mode .chat-status {
+    color: #94a3b8 !important;
+}
+
+body.docent-mode .docent-switch-wrap {
+    background: rgba(255, 255, 255, 0.12) !important;
+}
+
+body.docent-mode .docent-switch-label {
+    color: #fbbf24 !important;
+}
+
+body.docent-mode .chat-header .btn-icon-sm {
+    color: #94a3b8 !important;
+}
+
+body.docent-mode .chat-header .btn-icon-sm:hover {
+    background: #334155 !important;
+    color: #f8fafc !important;
 }
 
 body.docent-mode .chat-quick-chips {

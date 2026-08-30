@@ -1169,7 +1169,8 @@ function appendChatMessage(role, content, notice = null) {
     msgDiv.className = `chat-msg ${role}`;
 
     const formattedContent = role === 'bot' ? formatChatMarkdown(content) : `<p>${content}</p>`;
-    const avatar = role === 'bot' ? '<div class="msg-avatar">🍊</div>' : '';
+    const botIcon = isDocentMode ? '🏛️' : '🍊';
+    const avatar = role === 'bot' ? `<div class="msg-avatar">${botIcon}</div>` : '';
 
     let noticeHtml = '';
     if (notice) {
@@ -1200,6 +1201,7 @@ function updateDocentModeUI() {
     const quickChips = document.getElementById('chatQuickChips');
     const fabIcon = document.getElementById('chatFabIcon');
     const fabLabel = document.getElementById('chatFabLabel');
+    const msgContainer = document.getElementById('chatMessages');
 
     if (isDocentMode) {
         document.body.classList.add('docent-mode');
@@ -1211,6 +1213,18 @@ function updateDocentModeUI() {
         if (botName) botName.textContent = 'AI관광해설자';
         if (statusText) statusText.innerHTML = '<span class="chat-status-dot" style="background:#f59e0b;"></span>문화관광해설 가동 중';
         if (chatInput) chatInput.placeholder = '제주 유적지, 역사, 지질, 설화에 대해 물어보세요...';
+
+        if (msgContainer && chatHistory.length === 0) {
+            msgContainer.innerHTML = `
+                <div class="chat-msg bot">
+                    <div class="msg-avatar">🏛️</div>
+                    <div class="msg-content">
+                        <p>혼저옵서예! 제주의 역사와 설화를 들려드릴 전문 <strong>AI관광해설자</strong>입니다. 🏛️</p>
+                        <p>제주의 유네스코 세계자연유산, 탐라국 전설, 숨겨진 문화유적에 대해 무엇이든 물어보세요!</p>
+                    </div>
+                </div>
+            `;
+        }
 
         if (quickChips) {
             quickChips.innerHTML = `
@@ -1231,6 +1245,18 @@ function updateDocentModeUI() {
         if (botName) botName.textContent = '귤이';
         if (statusText) statusText.innerHTML = '<span class="chat-status-dot"></span>실시간 여행 비서';
         if (chatInput) chatInput.placeholder = '제주 여행에 대해 무엇이든 물어보세요...';
+
+        if (msgContainer && chatHistory.length === 0) {
+            msgContainer.innerHTML = `
+                <div class="chat-msg bot">
+                    <div class="msg-avatar">🍊</div>
+                    <div class="msg-content">
+                        <p>혼저옵서예! 제주 실시간 스마트 여행 가이드 <strong>귤이</strong>입니다. 🍊</p>
+                        <p>현재 제주 날씨와 고객님의 연령/취향에 맞추어 여행 코스, 맛집, 숨은 명소를 안내해 드릴게요! 무엇이 궁금하신가요?</p>
+                    </div>
+                </div>
+            `;
+        }
 
         if (quickChips) {
             quickChips.innerHTML = `
