@@ -1223,6 +1223,82 @@ function appendChatMessage(role, content, notice = null) {
     container.scrollTop = container.scrollHeight;
 }
 
+let isDocentMode = localStorage.getItem('gyul_docent_mode') === 'true';
+
+function updateDocentModeUI() {
+    const toggleEl = document.getElementById('toggleDocentMode');
+    const headerBtn = document.getElementById('btnHeaderDocentToggle');
+    const avatarIcon = document.getElementById('chatAvatarIcon');
+    const botName = document.getElementById('chatBotName');
+    const statusText = document.getElementById('chatStatusText');
+    const chatInput = document.getElementById('chatInput');
+    const quickChips = document.getElementById('chatQuickChips');
+
+    if (isDocentMode) {
+        document.body.classList.add('docent-mode');
+        if (toggleEl) toggleEl.checked = true;
+        if (headerBtn) headerBtn.classList.add('active');
+        if (avatarIcon) avatarIcon.textContent = '🏛️';
+        if (botName) botName.innerHTML = '귤이 <small style="font-size:11px;color:#fbbf24;font-weight:700;">(해설사)</small>';
+        if (statusText) statusText.innerHTML = '<span class="chat-status-dot" style="background:#f59e0b;"></span>문화관광해설사 가동 중';
+        if (chatInput) chatInput.placeholder = '제주 유적지, 역사, 지질, 설화에 대해 물어보세요...';
+
+        if (quickChips) {
+            quickChips.innerHTML = `
+                <button class="chip-btn" data-prompt="성산일출봉의 지질학적 탄생 비화와 역사적 유래를 해설해줘!">🏛️ 성산일출봉 비화</button>
+                <button class="chip-btn" data-prompt="만장굴 용암동굴과 세계 최대 용암석주의 신비를 해설해줘!">📜 만장굴의 신비</button>
+                <button class="chip-btn" data-prompt="설문대할망과 한라산, 360개 오름 창조 설화 들려줘!">🗿 설문대할망 설화</button>
+                <button class="chip-btn" data-prompt="유네스코 인류무형문화유산 제주 해녀 문화와 숨비소리 이야기 들려줘!">🌊 유네스코 해녀문화</button>
+            `;
+            attachQuickChipEvents();
+        }
+    } else {
+        document.body.classList.remove('docent-mode');
+        if (toggleEl) toggleEl.checked = false;
+        if (headerBtn) headerBtn.classList.remove('active');
+        if (avatarIcon) avatarIcon.textContent = '🍊';
+        if (botName) botName.textContent = '귤이';
+        if (statusText) statusText.innerHTML = '<span class="chat-status-dot"></span>실시간 여행 비서';
+        if (chatInput) chatInput.placeholder = '제주 여행에 대해 무엇이든 물어보세요...';
+
+        if (quickChips) {
+            quickChips.innerHTML = `
+                <button class="chip-btn" data-prompt="오늘 실시간 날씨에 딱 맞는 반일 여행 코스 추천해줘!">⛅ 오늘 날씨 코스</button>
+                <button class="chip-btn" data-prompt="현지인들이 즐겨 찾는 숨은 찐맛집 추천해줘!">🍜 현지인 맛집</button>
+                <button class="chip-btn" data-prompt="사진 찍기 좋은 감성 포토스팟 코스 알려줘!">📸 감성 포토존</button>
+                <button class="chip-btn" data-prompt="애월/한림 쪽 드라이브 코스와 카페 추천해줘!">🚗 서부 드라이브</button>
+            `;
+            attachQuickChipEvents();
+        }
+    }
+}
+
+function setDocentMode(enabled) {
+    isDocentMode = !!enabled;
+    localStorage.setItem('gyul_docent_mode', isDocentMode ? 'true' : 'false');
+    updateDocentModeUI();
+
+    const botMsg = isDocentMode
+        ? `🏛️ **[문화관광해설사 모드가 켜졌습니다]**\n\n반갑습니다! 제주의 살아 숨 쉬는 역사와 지질, 옛 설화를 들려드릴 전문 해설사 **귤이**입니다.\n궁금하신 유적지나 명소의 숨은 역사 이야기를 물어보세요!`
+        : `🍊 **[일반 여행 큐레이터 모드로 전환되었습니다]**\n\n현재 실시간 날씨와 취향에 딱 맞춘 여행 코스와 맛집을 안내해 드릴게요!`;
+    appendChatMessage('bot', botMsg);
+}
+
+function attachQuickChipEvents() {
+    document.querySelectorAll('.chat-quick-chips .chip-btn').forEach(btn => {
+        btn.onclick = () => {
+            if (isUserGuestOrNotLoggedIn()) {
+                showGuestRestrictedModal();
+                return;
+            }
+            const prompt = btn.dataset.prompt;
+            if (prompt) {
+                sendChatMessage(prompt);
+            }
+        };
+    });
+}
+
 async function sendChatMessage(messageText) {
     const text = messageText.trim();
     if (!text) return;
@@ -1237,7 +1313,7 @@ async function sendChatMessage(messageText) {
     const container = document.getElementById('chatMessages');
     container.scrollTop = container.scrollHeight;
 
-    // 3) 현재 실시간 맥락(기상, 사용자 프로필, 큐레이션 순위) 추출
+    // 3) 현재 실시간 맥락(기상, 사용자 프로필, 큐레이션 순위, 해설사 모드) 추출
     const userAge = parseInt(document.getElementById('userAge').value, 10);
     const userGender = document.querySelector('input[name="userGender"]:checked').value;
     const selectedThemes = Array.from(document.querySelectorAll('#themeFilterContainer input[type="checkbox"]:checked')).map(cb => cb.value);
@@ -1250,7 +1326,8 @@ async function sendChatMessage(messageText) {
             gender: userGender,
             themes: selectedThemes
         },
-        topSpots
+        topSpots,
+        mode: isDocentMode ? 'docent' : 'curator'
     };
 
     try {
@@ -1319,6 +1396,23 @@ function setupChatbot() {
         geminiApiKeyInput.value = geminiApiKey;
     }
 
+    // 해설사 모드 토글 스위치 및 상단 버튼 이벤트
+    const toggleDocentSwitch = document.getElementById('toggleDocentMode');
+    if (toggleDocentSwitch) {
+        toggleDocentSwitch.addEventListener('change', (e) => {
+            setDocentMode(e.target.checked);
+        });
+    }
+
+    const btnHeaderDocent = document.getElementById('btnHeaderDocentToggle');
+    if (btnHeaderDocent) {
+        btnHeaderDocent.addEventListener('click', () => {
+            setDocentMode(!isDocentMode);
+        });
+    }
+
+    updateDocentModeUI();
+
     // 챗봇 창 열기/닫기 토글 (게스트 제한 적용)
     chatFabBtn.addEventListener('click', () => {
         if (isUserGuestOrNotLoggedIn()) {
@@ -1335,19 +1429,8 @@ function setupChatbot() {
         chatWindow.classList.add('hidden');
     });
 
-    // 퀵 프롬프트 칩 클릭 시 즉시 질문 (게스트 제한 적용)
-    document.querySelectorAll('.chat-quick-chips .chip-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (isUserGuestOrNotLoggedIn()) {
-                showGuestRestrictedModal();
-                return;
-            }
-            const prompt = btn.dataset.prompt;
-            if (prompt) {
-                sendChatMessage(prompt);
-            }
-        });
-    });
+    // 퀵 프롬프트 칩 이벤트 바인딩
+    attachQuickChipEvents();
 
     // 채팅 폼 전송 (게스트 제한 적용)
     chatForm.addEventListener('submit', (e) => {

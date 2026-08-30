@@ -122,6 +122,10 @@
                     <p class="subtitle">기상청 위성 API × ITS 도로교통정보 × 권역별 실시간 혼잡도 × 인구통계 융합 추천 엔진</p>
                 </div>
                 <div class="top-header-right">
+                    <button id="btnHeaderDocentToggle" class="btn-docent-toggle" title="관광 해설사 모드 (유적·역사 스토리텔링 & 앤틱 다크 테마)">
+                        <i class="fa-solid fa-landmark"></i>
+                        <span class="docent-btn-text">해설사 모드</span>
+                    </button>
                     <div class="live-indicator">
                         <span class="pulse-dot"></span>
                         <span id="lastUpdated">실시간 연동 중...</span>
@@ -255,13 +259,20 @@
         <!-- Chat Header -->
         <div class="chat-header">
             <div class="chat-header-title">
-                <span class="chat-avatar">🍊</span>
+                <span class="chat-avatar" id="chatAvatarIcon">🍊</span>
                 <div>
-                    <h4>귤이 <span class="chat-model-badge">Gemini AI</span></h4>
-                    <span class="chat-status"><span class="chat-status-dot"></span>실시간 여행 비서</span>
+                    <h4><span id="chatBotName">귤이</span> <span class="chat-model-badge" id="chatModelBadge">Gemini AI</span></h4>
+                    <span class="chat-status" id="chatStatusText"><span class="chat-status-dot"></span>실시간 여행 비서</span>
                 </div>
             </div>
             <div class="chat-header-actions">
+                <div class="docent-switch-wrap" title="관광 해설사 모드 ON/OFF (유적·역사 스토리텔링 & 앤틱 다크 테마)">
+                    <span class="docent-switch-label"><i class="fa-solid fa-landmark"></i> 해설사</span>
+                    <label class="docent-toggle-switch">
+                        <input type="checkbox" id="toggleDocentMode">
+                        <span class="docent-slider"></span>
+                    </label>
+                </div>
                 <button id="btnOpenApiKeyModal" class="btn-icon-sm" title="Gemini API 키 설정">
                     <i class="fa-solid fa-key"></i>
                 </button>
@@ -272,7 +283,7 @@
         </div>
 
         <!-- Quick Prompt Chips -->
-        <div class="chat-quick-chips">
+        <div class="chat-quick-chips" id="chatQuickChips">
             <button class="chip-btn" data-prompt="오늘 실시간 날씨에 딱 맞는 반일 여행 코스 추천해줘!">⛅ 오늘 날씨 코스</button>
             <button class="chip-btn" data-prompt="현지인들이 즐겨 찾는 숨은 찐맛집 추천해줘!">🍜 현지인 맛집</button>
             <button class="chip-btn" data-prompt="사진 찍기 좋은 감성 포토스팟 코스 알려줘!">📸 감성 포토존</button>

@@ -2657,3 +2657,343 @@ body {
         grid-template-columns: repeat(2, 1fr);
     }
 }
+
+/* ==========================================================================
+   제주 문화관광해설사 모드 (Docent Mode) & 앤틱 다크 테마 UI
+   ========================================================================== */
+
+/* 1. Header & Chatbot Toggle Button / Switch */
+.btn-docent-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f8fafc;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    padding: 6px 13px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.btn-docent-toggle:hover {
+    background: #fef3c7;
+    border-color: #f59e0b;
+    color: #b45309;
+    transform: translateY(-1px);
+}
+
+.btn-docent-toggle.active {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #ffffff;
+    border-color: #d97706;
+    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+}
+
+.docent-switch-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.2);
+    padding: 3px 8px;
+    border-radius: 16px;
+}
+
+.docent-switch-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.docent-toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 34px;
+    height: 18px;
+}
+
+.docent-toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.docent-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(255, 255, 255, 0.4);
+    transition: .3s;
+    border-radius: 20px;
+}
+
+.docent-slider:before {
+    position: absolute;
+    content: "";
+    height: 12px;
+    width: 12px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .3s;
+    border-radius: 50%;
+}
+
+.docent-toggle-switch input:checked + .docent-slider {
+    background-color: #f59e0b;
+}
+
+.docent-toggle-switch input:checked + .docent-slider:before {
+    transform: translateX(16px);
+}
+
+/* 2. Full Body Docent Mode (앤틱 다크 뮤지엄 테마) */
+body.docent-mode {
+    background-color: #0b0f19;
+    color: #f1f5f9;
+}
+
+body.docent-mode .sidebar {
+    background-color: #0f172a;
+    border-right-color: #1e293b;
+}
+
+body.docent-mode .brand h2 {
+    color: #fbbf24;
+}
+
+body.docent-mode .brand-sub {
+    color: #94a3b8;
+}
+
+body.docent-mode .sidebar-section h3 {
+    color: #fbbf24;
+}
+
+body.docent-mode .form-control,
+body.docent-mode .select-inline {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #f8fafc;
+}
+
+body.docent-mode .radio-label span {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+body.docent-mode .radio-label input:checked + span {
+    background-color: #f59e0b;
+    border-color: #f59e0b;
+    color: #0f172a;
+    font-weight: 800;
+}
+
+body.docent-mode .checkbox-chip {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+body.docent-mode .checkbox-chip.selected {
+    background-color: rgba(245, 158, 11, 0.2);
+    border-color: #f59e0b;
+    color: #fbbf24;
+}
+
+body.docent-mode .top-header {
+    background-color: #131c2e;
+    border-color: #1e293b;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+body.docent-mode .top-header h1 {
+    color: #fbbf24;
+}
+
+body.docent-mode .top-header .subtitle {
+    color: #94a3b8;
+}
+
+body.docent-mode .live-indicator {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+}
+
+body.docent-mode .status-card,
+body.docent-mode .map-wrapper,
+body.docent-mode .toolbar {
+    background-color: #131c2e;
+    border-color: #1e293b;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+body.docent-mode .status-card h3,
+body.docent-mode .map-header,
+body.docent-mode .spots-header h3 {
+    color: #f1f5f9;
+}
+
+body.docent-mode .weather-metrics {
+    background-color: #1e293b;
+}
+
+body.docent-mode .metric-label {
+    color: #94a3b8;
+}
+
+body.docent-mode .metric-value {
+    color: #f8fafc;
+}
+
+body.docent-mode .region-badge {
+    background-color: #1e293b;
+    border-color: #334155;
+}
+
+body.docent-mode .region-name {
+    color: #f8fafc;
+}
+
+body.docent-mode .spot-card {
+    background-color: #131c2e;
+    border-top-color: #1e293b;
+    border-right-color: #1e293b;
+    border-bottom-color: #1e293b;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+body.docent-mode .spot-card:hover {
+    border-color: #f59e0b;
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.15);
+}
+
+body.docent-mode .spot-name {
+    color: #f8fafc;
+}
+
+body.docent-mode .spot-desc {
+    color: #cbd5e1;
+}
+
+body.docent-mode .spot-breakdown-bar {
+    background-color: #1e293b;
+}
+
+body.docent-mode .breakdown-item {
+    color: #94a3b8;
+}
+
+body.docent-mode .breakdown-item b {
+    color: #f8fafc;
+}
+
+body.docent-mode .user-profile-badge {
+    background: #1e293b !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+}
+
+body.docent-mode .btn-profile-edit {
+    background: #1e293b;
+    border-color: #334155;
+    color: #fbbf24;
+}
+
+body.docent-mode .btn-profile-edit:hover {
+    background: #334155;
+    border-color: #f59e0b;
+}
+
+body.docent-mode .btn-naver-search {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+body.docent-mode .btn-naver-search:hover {
+    background-color: #334155;
+    color: #ffffff;
+    border-color: #64748b;
+}
+
+/* Chatbot in Docent Mode */
+body.docent-mode .chat-window {
+    background-color: #0f172a;
+    border: 1.5px solid #f59e0b;
+    box-shadow: 0 10px 30px rgba(245, 158, 11, 0.2);
+}
+
+body.docent-mode .chat-header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+body.docent-mode .chat-quick-chips {
+    background-color: #1e293b;
+    border-bottom-color: #334155;
+}
+
+body.docent-mode .chip-btn {
+    background-color: #0f172a;
+    border-color: #f59e0b;
+    color: #fbbf24;
+}
+
+body.docent-mode .chip-btn:hover {
+    background-color: #f59e0b;
+    color: #0f172a;
+}
+
+body.docent-mode .chat-msg.bot .msg-content {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #f8fafc;
+}
+
+body.docent-mode .chat-msg.user .msg-content {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #0f172a;
+    font-weight: 600;
+}
+
+body.docent-mode .chat-input-bar {
+    background-color: #0f172a;
+    border-top-color: #1e293b;
+}
+
+body.docent-mode .chat-input-bar input {
+    background-color: #1e293b;
+    border-color: #334155;
+    color: #f8fafc;
+}
+
+body.docent-mode .btn-chat-send {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #0f172a;
+}
+
+body.docent-mode .modal-card {
+    background-color: #0f172a;
+    border-color: #1e293b;
+    color: #f8fafc;
+}
+
+body.docent-mode .modal-header {
+    border-bottom-color: #1e293b;
+}
+
+body.docent-mode .modal-header h3 {
+    color: #fbbf24;
+}
