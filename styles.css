@@ -2880,6 +2880,40 @@ body.docent-mode .spots-header h3 {
     color: #f1f5f9;
 }
 
+body.docent-mode .weather-visual .temp-val,
+body.docent-mode .temp-val {
+    color: #f8fafc !important;
+}
+
+body.docent-mode .weather-visual .temp-unit,
+body.docent-mode .temp-unit {
+    color: #94a3b8 !important;
+}
+
+body.docent-mode .weather-anim-img {
+    background-color: #1e293b;
+    border-color: #334155;
+}
+
+body.docent-mode .weather-pill,
+body.docent-mode .weather-badge {
+    background-color: #1e293b !important;
+    border: 1px solid #334155 !important;
+    color: #f8fafc !important;
+}
+
+body.docent-mode .weather-pill.rain {
+    background-color: rgba(59, 130, 246, 0.25) !important;
+    border-color: #3b82f6 !important;
+    color: #93c5fd !important;
+}
+
+body.docent-mode .weather-pill.wind {
+    background-color: rgba(245, 158, 11, 0.25) !important;
+    border-color: #f59e0b !important;
+    color: #fcd34d !important;
+}
+
 body.docent-mode .weather-metrics {
     background-color: #1e293b;
 }

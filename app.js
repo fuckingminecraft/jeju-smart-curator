@@ -1089,41 +1089,6 @@ function setupEventListeners() {
         updateRealtimeData();
     });
 
-    // 날씨 아이콘/알약 클릭 시 권역별 관측소 또는 날씨 상태 전환 인터랙션
-    const weatherAnim = document.getElementById('weatherAnimGif');
-    const weatherPill = document.getElementById('weatherPill');
-    const toggleWeatherState = () => {
-        const states = ["맑음", "흐림", "비/호우"];
-        const currentIdx = states.indexOf(currentWeather.condition);
-        const nextState = states[(currentIdx + 1) % states.length];
-        currentWeather.condition = nextState;
-        if (nextState === "맑음") {
-            currentWeather.cloudTotal = 2;
-            currentWeather.cloudStatus = "맑음";
-            currentWeather.rain = 0;
-        } else if (nextState === "흐림") {
-            currentWeather.cloudTotal = 7;
-            currentWeather.cloudStatus = "흐림";
-            currentWeather.rain = 0;
-        } else if (nextState === "비/호우") {
-            currentWeather.cloudTotal = 10;
-            currentWeather.cloudStatus = "매우흐림";
-            currentWeather.rain = 6.5;
-        }
-        renderDashboard();
-    };
-
-    if (weatherAnim) {
-        weatherAnim.style.cursor = 'pointer';
-        weatherAnim.title = '클릭 시 날씨 상태(맑음/흐림/비) 및 애니메이션 테스트 전환';
-        weatherAnim.addEventListener('click', toggleWeatherState);
-    }
-    if (weatherPill) {
-        weatherPill.style.cursor = 'pointer';
-        weatherPill.title = '클릭 시 날씨 상태(맑음/흐림/비) 및 애니메이션 테스트 전환';
-        weatherPill.addEventListener('click', toggleWeatherState);
-    }
-
     // 모바일 사이드바 조건 설정 토글 버튼
     const btnMobileSidebarToggle = document.getElementById('btnMobileSidebarToggle');
     const sidebarBody = document.getElementById('sidebarBody');
