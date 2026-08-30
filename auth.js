@@ -259,19 +259,19 @@ function getAdminStats() {
     const users = db.users || [];
 
     const totalUsers = users.length;
-    const adminCount = users.filter(u => u.role === 'admin').length;
-    const normalUsers = users.filter(u => u.role !== 'admin');
+    const adminCount = users.filter(u => u.role === 'admin' || u.id === 'admin' || u.username === 'admin').length;
+    const normalUsers = users.filter(u => u.role !== 'admin' && u.id !== 'admin' && u.username !== 'admin');
     
     // 가입 수단별
     const googleUsers = users.filter(u => u.provider === 'google').length;
-    const localUsers = users.filter(u => u.provider === 'local').length;
+    const localUsers = users.filter(u => u.provider === 'local' || !u.provider).length;
 
     // 연령대별 분포
     const ageDistribution = {
         '10대': 0, '20대': 0, '30대': 0, '40대': 0, '50대': 0, '60대 이상': 0
     };
     users.forEach(u => {
-        const age = u.age || 20;
+        const age = parseInt(u.age, 10) || 20;
         if (age < 20) ageDistribution['10대']++;
         else if (age < 30) ageDistribution['20대']++;
         else if (age < 40) ageDistribution['30대']++;
@@ -297,23 +297,24 @@ function getAdminStats() {
     });
 
     const sortedThemes = Object.entries(themeCounts)
-        .map(([name, count]) => ({ name, count, percent: Math.round((count / totalUsers) * 100) || 0 }))
+        .map(([name, count]) => ({ name, count, percent: Math.round((count / Math.max(1, totalUsers)) * 100) || 0 }))
         .sort((a, b) => b.count - a.count);
 
     // 최근 가입 회원 목록 (비밀번호 제외)
     const recentUsers = [...users]
         .reverse()
         .map(u => ({
-            id: u.id,
-            name: u.name,
-            email: u.email,
-            age: u.age,
-            gender: u.gender,
-            themes: u.themes || [],
-            role: u.role,
-            provider: u.provider,
-            createdAt: u.createdAt,
-            lastLoginAt: u.lastLoginAt
+            id: u.id || u.username,
+            name: u.name || u.username || '여행자',
+            email: u.email || '-',
+            age: parseInt(u.age, 10) || 20,
+            gender: u.gender || 'W',
+            themes: Array.isArray(u.themes) ? u.themes : [],
+            companion: u.companion || '혼자',
+            role: u.role || (u.id === 'admin' ? 'admin' : 'user'),
+            provider: u.provider || 'local',
+            createdAt: u.createdAt || getNowString(),
+            lastLoginAt: u.lastLoginAt || getNowString()
         }));
 
     // 오늘 실제 로그인/활동 사용자 수 (실제 타임스탬프 기준)
@@ -328,7 +329,7 @@ function getAdminStats() {
             adminCount,
             googleUsers,
             localUsers,
-            todayActiveUsers,
+            todayActiveUsers: Math.max(1, todayActiveUsers),
             generatedAt: getNowString()
         },
         ageDistribution,

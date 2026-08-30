@@ -545,13 +545,6 @@ function initMap() {
 
     markersLayer = L.layerGroup().addTo(map);
 
-    // 지도 빈 공간 클릭 시 해당 위치를 임의 출발/기준 위치로 지정 가능
-    map.on('click', (e) => {
-        const lat = parseFloat(e.latlng.lat.toFixed(4));
-        const lon = parseFloat(e.latlng.lng.toFixed(4));
-        updateUserLocation(lat, lon, `선택한 위치 (${lat}, ${lon})`, false);
-    });
-
     renderUserLocationOnMap();
 }
 
@@ -715,10 +708,10 @@ function updateMapMarkers(spotsWithScores) {
                     <p class="popup-desc">${spot.description}</p>
                     <div class="popup-btn-grid">
                         <a href="${naverNaviUrl}" target="_blank" rel="noopener" class="popup-navi-btn" title="현위치에서 ${spot.name}까지 네이버 지도 실시간 길찾기/내비 열기">
-                            <i class="fa-solid fa-diamond-turn-right"></i> 네이버 내비 길찾기
+                            <span class="naver-n-badge white">N</span> 네이버 내비 길찾기
                         </a>
                         <a href="${naverSearchUrl}" target="_blank" rel="noopener" class="popup-naver-link" title="네이버 검색 정보">
-                            <span style="font-size:12px;">🟢</span> 상세
+                            <span class="naver-n-badge">N</span> 상세
                         </a>
                     </div>
                 </div>
@@ -1013,11 +1006,11 @@ function renderDashboard() {
                 </div>
                 <div class="spot-action-row">
                     <a href="${naverNaviUrl}" target="_blank" rel="noopener" class="btn-naver-navi" title="현위치에서 ${spot.name}까지 네이버 지도 실시간 길찾기/내비 열기" onclick="event.stopPropagation();">
-                        <i class="fa-solid fa-diamond-turn-right"></i>
+                        <span class="naver-n-badge white">N</span>
                         <span>네이버 지도 내비 길찾기</span>
                     </a>
                     <a href="${naverSearchUrl}" target="_blank" rel="noopener" class="btn-naver-search" title="네이버에서 상세 검색" onclick="event.stopPropagation();">
-                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        <span class="naver-n-badge">N</span>
                         <span>상세정보</span>
                     </a>
                 </div>
@@ -1884,10 +1877,10 @@ function closeAdminStatsModal() {
 
 async function loadAndRenderAdminStats() {
     try {
-        const res = await fetch('/api/admin/stats');
+        const res = await fetch(`/api/admin/stats?t=${Date.now()}`);
         const data = await res.json();
 
-        if (!data.success) {
+        if (!data || !data.success) {
             alert('통계 데이터를 불러오지 못했습니다.');
             return;
         }
@@ -1903,7 +1896,7 @@ async function loadAndRenderAdminStats() {
         ageContainer.innerHTML = '';
         const total = Math.max(1, data.summary.totalUsers);
 
-        Object.entries(data.ageDistribution).forEach(([label, count]) => {
+        Object.entries(data.ageDistribution || {}).forEach(([label, count]) => {
             const percent = Math.round((count / total) * 100);
             const row = document.createElement('div');
             row.className = 'bar-row';
@@ -1919,8 +1912,8 @@ async function loadAndRenderAdminStats() {
 
         // 3) 성별 비율 바
         const genderContainer = document.getElementById('genderRatioContainer');
-        const femaleCount = data.genderDistribution['여성(W)'] || 0;
-        const maleCount = data.genderDistribution['남성(M)'] || 0;
+        const femaleCount = (data.genderDistribution && data.genderDistribution['여성(W)']) || 0;
+        const maleCount = (data.genderDistribution && data.genderDistribution['남성(M)']) || 0;
         const sumGender = femaleCount + maleCount;
         const femalePercent = sumGender > 0 ? Math.round((femaleCount / sumGender) * 100) : 0;
         const malePercent = sumGender > 0 ? (100 - femalePercent) : 0;
@@ -1954,29 +1947,41 @@ async function loadAndRenderAdminStats() {
         // 5) 최근 가입 회원 목록 테이블
         const tableBody = document.getElementById('adminUsersTableBody');
         tableBody.innerHTML = '';
-        (data.recentUsers || []).forEach(u => {
-            const tr = document.createElement('tr');
-            const providerBadge = u.provider === 'google'
-                ? `<span class="provider-pill google"><i class="fa-brands fa-google"></i> Google</span>`
-                : `<span class="provider-pill local">이메일</span>`;
-            
-            const roleBadge = u.role === 'admin'
-                ? `<span class="role-admin-badge">👑 관리자</span> `
-                : '';
-
-            const themesList = (u.themes || []).map(t => `<span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:10.5px;margin-right:2px;">${t}</span>`).join('');
-
-            tr.innerHTML = `
-                <td>${roleBadge}<strong>${u.name}</strong></td>
-                <td><code style="font-size:11px;">${u.email}</code></td>
-                <td>${providerBadge}</td>
-                <td>${u.age ? u.age + '대' : '-'} / ${u.gender === 'W' ? '여' : '남'}</td>
-                <td>${themesList || '-'}</td>
-                <td style="font-size:11px;color:#64748b;">${u.createdAt || '-'}</td>
-                <td style="font-size:11px;color:#16a34a;font-weight:600;">${u.lastLoginAt ? u.lastLoginAt.slice(5, 16) : '-'}</td>
+        const usersList = data.recentUsers || [];
+        if (usersList.length === 0) {
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align:center; padding: 24px; color: #94a3b8;">
+                        <i class="fa-solid fa-users-slash" style="font-size:20px;margin-bottom:6px;display:block;"></i>
+                        등록된 회원이 없습니다.
+                    </td>
+                </tr>
             `;
-            tableBody.appendChild(tr);
-        });
+        } else {
+            usersList.forEach(u => {
+                const tr = document.createElement('tr');
+                const providerBadge = u.provider === 'google'
+                    ? `<span class="provider-pill google"><i class="fa-brands fa-google"></i> Google</span>`
+                    : `<span class="provider-pill local">이메일</span>`;
+                
+                const roleBadge = u.role === 'admin'
+                    ? `<span class="role-admin-badge">👑 관리자</span> `
+                    : '';
+
+                const themesList = (u.themes || []).map(t => `<span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:10.5px;margin-right:2px;">${t}</span>`).join('');
+
+                tr.innerHTML = `
+                    <td>${roleBadge}<strong>${u.name || '-'}</strong></td>
+                    <td><code style="font-size:11px;">${u.email || '-'}</code></td>
+                    <td>${providerBadge}</td>
+                    <td>${u.age ? u.age + '대' : '-'} / ${u.gender === 'W' ? '여' : (u.gender === 'M' ? '남' : '-')}</td>
+                    <td>${themesList || '-'}</td>
+                    <td style="font-size:11px;color:#64748b;">${u.createdAt || '-'}</td>
+                    <td style="font-size:11px;color:#16a34a;font-weight:600;">${u.lastLoginAt ? u.lastLoginAt.slice(5, 16) : '-'}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
     } catch (e) {
         console.error('관리자 통계 로드 실패:', e);
     }
