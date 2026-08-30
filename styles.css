@@ -1228,6 +1228,40 @@ body {
     border-color: #94a3b8;
 }
 
+/* Guest & User Profile UI */
+.btn-upgrade-auth {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    color: #ffffff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(234, 88, 12, 0.25);
+}
+
+.btn-upgrade-auth:hover {
+    background: linear-gradient(135deg, #c2410c 0%, #9a3412 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(234, 88, 12, 0.35);
+}
+
+.guest-badge {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #334155 !important;
+}
+
+.welcome-choice-card {
+    border-radius: 20px !important;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2) !important;
+}
+
 /* Sidebar Toggle for Mobile */
 .btn-sidebar-toggle {
     display: none;

@@ -1280,6 +1280,26 @@ async function sendChatMessage(messageText) {
     }
 }
 
+function isUserGuestOrNotLoggedIn() {
+    return !currentUser || currentUser.isGuest || currentUser.role === 'guest';
+}
+
+function showGuestRestrictedModal() {
+    const modal = document.getElementById('guestRestrictionModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+    } else {
+        if (confirm("🍊 '귤이' AI 맞춤 큐레이터는 회원 전용 기능입니다!\n\n10초 무료 회원가입/로그인 후 귤이와 대화해보시겠습니까?")) {
+            openAuthModal('login');
+        }
+    }
+}
+
+function closeGuestRestrictedModal() {
+    const modal = document.getElementById('guestRestrictionModal');
+    if (modal) modal.classList.add('hidden');
+}
+
 function setupChatbot() {
     const chatFabBtn = document.getElementById('chatFabBtn');
     const chatWindow = document.getElementById('chatWindow');
@@ -1299,8 +1319,12 @@ function setupChatbot() {
         geminiApiKeyInput.value = geminiApiKey;
     }
 
-    // 챗봇 창 열기/닫기 토글
+    // 챗봇 창 열기/닫기 토글 (게스트 제한 적용)
     chatFabBtn.addEventListener('click', () => {
+        if (isUserGuestOrNotLoggedIn()) {
+            showGuestRestrictedModal();
+            return;
+        }
         chatWindow.classList.toggle('hidden');
         if (!chatWindow.classList.contains('hidden')) {
             chatInput.focus();
@@ -1311,9 +1335,13 @@ function setupChatbot() {
         chatWindow.classList.add('hidden');
     });
 
-    // 퀵 프롬프트 칩 클릭 시 즉시 질문
+    // 퀵 프롬프트 칩 클릭 시 즉시 질문 (게스트 제한 적용)
     document.querySelectorAll('.chat-quick-chips .chip-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+            if (isUserGuestOrNotLoggedIn()) {
+                showGuestRestrictedModal();
+                return;
+            }
             const prompt = btn.dataset.prompt;
             if (prompt) {
                 sendChatMessage(prompt);
@@ -1321,9 +1349,13 @@ function setupChatbot() {
         });
     });
 
-    // 채팅 폼 전송
+    // 채팅 폼 전송 (게스트 제한 적용)
     chatForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        if (isUserGuestOrNotLoggedIn()) {
+            showGuestRestrictedModal();
+            return;
+        }
         const text = chatInput.value;
         if (text.trim()) {
             chatInput.value = '';
@@ -1373,6 +1405,52 @@ function setupChatbot() {
 // -----------------------------------------------------------------------------
 let currentUser = JSON.parse(localStorage.getItem('jeju_user') || 'null');
 
+function showWelcomeChoiceModal() {
+    const modal = document.getElementById('welcomeChoiceModal');
+    if (modal) modal.classList.remove('hidden');
+}
+
+function closeWelcomeChoiceModal() {
+    const modal = document.getElementById('welcomeChoiceModal');
+    if (modal) modal.classList.add('hidden');
+}
+
+function startGuestSession() {
+    const guestNum = Math.floor(10000 + Math.random() * 90000);
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const nowStr = `${y}-${m}-${d} ${hh}:${mm}:${ss}`;
+
+    const guestUser = {
+        id: `guest_${guestNum}`,
+        username: `guest_${guestNum}`,
+        name: `여행자 ${guestNum}`,
+        email: `guest_${guestNum}@jeju.local`,
+        role: 'guest',
+        isGuest: true,
+        provider: 'guest',
+        age: 20,
+        gender: 'W',
+        companion: '연인/커플',
+        themes: ['자연/힐링', '카페/맛집', '해변/포토존'],
+        onboardingCompleted: true,
+        createdAt: nowStr,
+        lastLoginAt: nowStr
+    };
+
+    currentUser = guestUser;
+    localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+    updateAuthUI();
+    syncUserPreferencesToSidebar(currentUser);
+    closeWelcomeChoiceModal();
+    renderDashboard();
+}
+
 function updateAuthUI() {
     const container = document.getElementById('userAuthSection');
     if (!container) return;
@@ -1384,7 +1462,34 @@ function updateAuthUI() {
                 <span>로그인 / 회원가입</span>
             </button>
         `;
-        document.getElementById('btnOpenAuthModal')?.addEventListener('click', openAuthModal);
+        document.getElementById('btnOpenAuthModal')?.addEventListener('click', () => openAuthModal('login'));
+    } else if (currentUser.isGuest || currentUser.role === 'guest') {
+        container.innerHTML = `
+            <div class="user-logged-wrap guest-wrap">
+                <span class="user-profile-badge guest-badge" title="게스트 둘러보기 모드">
+                    <i class="fa-solid fa-user-clock" style="color: #ea580c;"></i>
+                    <strong>${currentUser.name}</strong>
+                    <small style="color: #ea580c; font-weight: 800; margin-left: 2px;">(게스트)</small>
+                </span>
+                <button id="btnOpenEditProfile" class="btn-profile-edit" title="게스트 여행 취향 설정">
+                    <i class="fa-solid fa-sliders"></i> <span>취향 설정</span>
+                </button>
+                <button id="btnUpgradeFromGuest" class="btn-upgrade-auth" title="정식 회원가입 / 로그인">
+                    <i class="fa-solid fa-right-to-bracket"></i> <span>로그인/가입</span>
+                </button>
+                <button id="btnLogout" class="btn-logout" title="게스트 종료">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        `;
+
+        document.getElementById('btnOpenEditProfile')?.addEventListener('click', () => {
+            openOnboardingModal(currentUser, true);
+        });
+        document.getElementById('btnUpgradeFromGuest')?.addEventListener('click', () => {
+            openAuthModal('login');
+        });
+        document.getElementById('btnLogout')?.addEventListener('click', handleLogout);
     } else {
         const isAdmin = currentUser.role === 'admin' || currentUser.id === 'admin';
         const isGoogle = currentUser.provider === 'google';
@@ -1431,18 +1536,19 @@ function syncUserPreferencesToSidebar(user) {
         const genderRadio = document.querySelector(`input[name="userGender"][value="${user.gender}"]`);
         if (genderRadio) genderRadio.checked = true;
     }
-    if (Array.isArray(user.themes) && user.themes.length > 0) {
-        document.querySelectorAll('#themeFilterContainer .checkbox-chip').forEach(chip => {
-            const cb = chip.querySelector('input[type="checkbox"]');
-            if (user.themes.includes(cb.value)) {
+    const themes = Array.isArray(user.themes) ? user.themes : [];
+    document.querySelectorAll('#themeFilterContainer .checkbox-chip').forEach(chip => {
+        const cb = chip.querySelector('input[type="checkbox"]');
+        if (cb) {
+            if (themes.includes(cb.value)) {
                 cb.checked = true;
                 chip.classList.add('selected');
             } else {
                 cb.checked = false;
                 chip.classList.remove('selected');
             }
-        });
-    }
+        }
+    });
     renderDashboard();
 }
 
@@ -1748,7 +1854,7 @@ let isOnboardingEditMode = false;
 /**
  * 온보딩 및 프로필 수정 모달 제어
  */
-function openOnboardingModal(user, isEditMode = false) {
+function openOnboardingModal(user = currentUser, isEditMode = false) {
     const modal = document.getElementById('onboardingModal');
     if (!modal) return;
     modal.classList.remove('hidden');
@@ -1784,18 +1890,19 @@ function openOnboardingModal(user, isEditMode = false) {
             const compSelect = document.getElementById('obCompanion');
             if (compSelect) compSelect.value = user.companion;
         }
-        if (Array.isArray(user.themes) && user.themes.length > 0) {
-            document.querySelectorAll('#obThemesContainer .checkbox-chip').forEach(chip => {
-                const cb = chip.querySelector('input[type="checkbox"]');
-                if (user.themes.includes(cb.value)) {
+        const userThemes = Array.isArray(user.themes) ? user.themes : [];
+        document.querySelectorAll('#obThemesContainer .checkbox-chip').forEach(chip => {
+            const cb = chip.querySelector('input[type="checkbox"]');
+            if (cb) {
+                if (userThemes.includes(cb.value)) {
                     cb.checked = true;
                     chip.classList.add('selected');
                 } else {
                     cb.checked = false;
                     chip.classList.remove('selected');
                 }
-            });
-        }
+            }
+        });
     }
 }
 
@@ -1813,6 +1920,24 @@ async function handleOnboardingSubmit(e) {
     const themes = Array.from(document.querySelectorAll('#obThemesContainer input[type="checkbox"]:checked'))
         .map(cb => cb.value);
 
+    // 1) 게스트 사용자일 경우 즉시 로컬 저장 및 UI 반영
+    if (currentUser && (currentUser.isGuest || currentUser.role === 'guest')) {
+        currentUser.name = name || currentUser.name;
+        currentUser.age = age;
+        currentUser.gender = gender;
+        currentUser.companion = companion;
+        currentUser.themes = themes;
+        currentUser.onboardingCompleted = true;
+        localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+        updateAuthUI();
+        closeOnboardingModal();
+        syncUserPreferencesToSidebar(currentUser);
+        renderDashboard();
+        alert(`🍊 ${currentUser.name}님의 여행 취향 및 선호 테마가 성공적으로 저장되었습니다!`);
+        return;
+    }
+
+    // 2) 일반/구글/관리자 정식 회원일 경우 서버 동기화
     try {
         const res = await fetch('/api/auth/profile', {
             method: 'POST',
@@ -1852,11 +1977,14 @@ async function handleOnboardingSubmit(e) {
 }
 
 function handleLogout() {
-    if (confirm('로그아웃 하시겠습니까?')) {
+    const isGuest = currentUser && (currentUser.isGuest || currentUser.role === 'guest');
+    const msg = isGuest ? '게스트 이용을 종료하시겠습니까?' : '로그아웃 하시겠습니까?';
+    if (confirm(msg)) {
         currentUser = null;
         localStorage.removeItem('jeju_user');
         updateAuthUI();
-        alert('로그아웃 되었습니다.');
+        alert(isGuest ? '게스트 이용이 종료되었습니다.' : '로그아웃 되었습니다.');
+        showWelcomeChoiceModal();
     }
 }
 
@@ -2030,6 +2158,28 @@ function setupAuthAndAdmin() {
         if (e.target.id === 'adminStatsModal') closeAdminStatsModal();
     });
     document.getElementById('btnRefreshAdminStats')?.addEventListener('click', loadAndRenderAdminStats);
+
+    // 첫 방문 선택 모달 (로그인 vs 게스트)
+    document.getElementById('btnChoiceLogin')?.addEventListener('click', () => {
+        closeWelcomeChoiceModal();
+        openAuthModal('login');
+    });
+    document.getElementById('btnChoiceGuest')?.addEventListener('click', () => {
+        startGuestSession();
+    });
+    document.getElementById('welcomeChoiceModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'welcomeChoiceModal') closeWelcomeChoiceModal();
+    });
+
+    // 게스트 귤이 챗봇 제한 안내 모달
+    document.getElementById('btnGuestUpgradeAuthModal')?.addEventListener('click', () => {
+        closeGuestRestrictedModal();
+        openAuthModal('login');
+    });
+    document.getElementById('btnCloseGuestRestrictionModal')?.addEventListener('click', closeGuestRestrictedModal);
+    document.getElementById('guestRestrictionModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'guestRestrictionModal') closeGuestRestrictedModal();
+    });
 }
 
 // -----------------------------------------------------------------------------
@@ -2043,9 +2193,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     await initGoogleIdentity();
     await updateRealtimeData();
 
-    // 자동 사용자 설정 동기화
+    // 자동 사용자 설정 동기화 또는 첫 방문 선택 모달 띄우기
     if (currentUser) {
         syncUserPreferencesToSidebar(currentUser);
+    } else {
+        showWelcomeChoiceModal();
     }
 
     // 모바일 회전 및 화면 크기 변경 시 지도 리사이징 보정

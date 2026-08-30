@@ -643,6 +643,59 @@
         </div>
     </div>
 
+    <!-- First Visit / Welcome Choice Modal (로그인 vs 게스트 선택) -->
+    <div id="welcomeChoiceModal" class="modal-overlay hidden">
+        <div class="modal-card welcome-choice-card" style="max-width: 460px; text-align: center; padding: 34px 28px;">
+            <div style="font-size: 48px; margin-bottom: 12px; line-height: 1;">🍊✨</div>
+            <h3 style="font-size: 20px; font-weight: 900; color: #1e293b; margin-bottom: 8px; letter-spacing: -0.5px;">
+                제주 스마트 관광 큐레이터
+            </h3>
+            <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin-bottom: 24px;">
+                기상청 실시간 날씨와 명소 혼잡도를 분석하여<br>오늘 가장 쾌적한 제주 여행지를 추천합니다.
+            </p>
+
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button id="btnChoiceLogin" class="btn-primary" style="padding: 14px 18px; font-size: 15px; font-weight: 800; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>로그인 / 회원가입으로 시작 (추천)</span>
+                </button>
+                <div style="font-size: 11.5px; color: #ea580c; font-weight: 700; background: #fff7ed; padding: 6px 10px; border-radius: 8px; border: 1px solid #ffedd5;">
+                    ⭐ AI 비서 '귤이' 1:1 대화 & 여행 취향 영구 저장
+                </div>
+
+                <button id="btnChoiceGuest" class="btn-secondary" style="padding: 13px 18px; font-size: 14px; font-weight: 700; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #f8fafc; border: 1.5px solid #cbd5e1; color: #334155; margin-top: 4px;">
+                    <i class="fa-solid fa-user-clock"></i>
+                    <span>게스트(비회원)로 둘러보기</span>
+                </button>
+                <div style="font-size: 11px; color: #94a3b8;">
+                    (별도 가입 없이 '여행자 14428' 임의 번호로 즉시 둘러보기)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guest Restriction Modal (귤이 AI 챗봇 회원 전용 안내) -->
+    <div id="guestRestrictionModal" class="modal-overlay hidden">
+        <div class="modal-card" style="max-width: 420px; text-align: center; padding: 30px 24px;">
+            <div style="font-size: 48px; margin-bottom: 12px; line-height: 1;">🍊🔒</div>
+            <h3 style="font-size: 19px; font-weight: 800; color: #1e293b; margin-bottom: 8px;">
+                '귤이' AI 챗봇은 회원 전용입니다
+            </h3>
+            <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin-bottom: 22px;">
+                실시간 기상청 날씨와 여행 성향을 분석해 1:1 대화형 코스를 짜주는 <b>'귤이'</b>는 
+                <b>10초 무료 회원가입/로그인</b> 후 이용하실 수 있습니다.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button id="btnGuestUpgradeAuthModal" class="btn-primary" style="padding: 13px; font-size: 14px; font-weight: 800; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                    <i class="fa-solid fa-right-to-bracket"></i> 10초 무료 회원가입 / 로그인
+                </button>
+                <button id="btnCloseGuestRestrictionModal" class="btn-secondary" style="padding: 10px; font-size: 13px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #64748b;">
+                    게스트로 계속 둘러보기
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- App Logic -->
