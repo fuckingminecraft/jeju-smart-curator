@@ -45,7 +45,8 @@
 5. **🔐 회원가입, Google OAuth2 간편 로그인 및 프로필 보존**
    - Google One-Tap / OAuth2 간편가입 및 일반 가입 지원
    - 재가입 시도 시에도 기존에 설정된 여행자 프로필과 취향 설정을 100% 안전하게 자동 복원
-   - 관리자 계정(`admin/admin`) 및 실시간 회원 통계 지표 대시보드 제공
+   - 관리자 계정(`admin`, 초기 비밀번호는 `ADMIN_PASSWORD` 환경변수 또는 기본 `admin`) 및 실시간 회원 통계 지표 대시보드 제공
+   - 비밀번호는 scrypt 해시로 저장, 로그인 시 서명된 세션 토큰 발급, 관리자 통계·프로필 수정·챗봇은 서버에서 로그인 권한 검증
 
 6. **⚡ Zero External Dependency**
    - 외부 무거운 프레임워크 없이 **순수 Node.js 내장 모듈**만으로 구동 (`npm install` 불필요)
@@ -127,6 +128,12 @@ KMA_AUTH_KEY=your_kma_key_here
 
 # Google AI Studio (https://aistudio.google.com/app/apikey)
 GEMINI_API_KEY=your_gemini_api_key_here
+
+# 세션 토큰 서명 키 (운영 환경 필수 권장)
+SESSION_SECRET=replace_with_a_long_random_secret
+
+# 관리자 초기 비밀번호 (미설정 시 admin)
+ADMIN_PASSWORD=replace_with_a_strong_admin_password
 
 PORT=3000
 ```

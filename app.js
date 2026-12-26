@@ -3,6 +3,22 @@
  * Pure JavaScript Implementation
  */
 
+// 사용자 입력/서버 데이터를 HTML 템플릿에 넣기 전에 항상 이스케이프합니다.
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
+}
+
+function safeParseJson(raw, fallback = null) {
+    try {
+        const parsed = JSON.parse(raw);
+        return parsed == null ? fallback : parsed;
+    } catch (e) {
+        return fallback;
+    }
+}
+
 // -----------------------------------------------------------------------------
 // 1. 제주 대표 관광지 데이터베이스 (TOURIST_SPOTS)
 // -----------------------------------------------------------------------------
@@ -295,7 +311,7 @@ async function fetchRealtimeWeather() {
 
         if (res.ok) {
             const data = await res.json();
-            if (data && data.temp !== undefined) {
+            if (data && data.success !== false && Number.isFinite(Number(data.temp))) {
                 return {
                     source: data.source || "기상청 API 허브 (ASOS)",
                     obsTime: data.obsTime || "",
@@ -601,7 +617,7 @@ function renderUserLocationOnMap() {
 
     userLocationMarker.bindPopup(`
         <div style="padding: 4px; font-family: 'Pretendard', sans-serif;">
-            <strong style="color: #2563eb; font-size: 13px;"><i class="fa-solid fa-location-dot"></i> ${userCurrentLocation.name}</strong>
+            <strong style="color: #2563eb; font-size: 13px;"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(userCurrentLocation.name)}</strong>
             <p style="font-size: 11px; color: #64748b; margin: 4px 0 0;">이 위치를 기준으로 모든 관광지 거리와 이동 편의성 가산점이 계산됩니다.</p>
         </div>
     `);
@@ -767,7 +783,7 @@ function renderDashboard() {
 
     let activeWeather = currentWeather;
     let stationName = '';
-    if (regionFilter !== 'all' && currentWeather && currentWeather.stations && REGION_STATION_MAP[regionFilter]) {
+    if (regionFilter !== 'ALL' && currentWeather && currentWeather.stations && REGION_STATION_MAP[regionFilter]) {
         const stn = currentWeather.stations[REGION_STATION_MAP[regionFilter]];
         if (stn) {
             activeWeather = {
@@ -868,7 +884,8 @@ function renderDashboard() {
             card.addEventListener('click', () => {
                 const regSelect = document.getElementById('regionFilter');
                 if (regSelect) {
-                    regSelect.value = (regSelect.value === reg) ? 'all' : reg;
+                    // select 옵션 값은 대문자 'ALL' (소문자 'all'을 넣으면 선택이 해제되어 빈 목록이 됨)
+                    regSelect.value = (regSelect.value === reg) ? 'ALL' : reg;
                     renderDashboard();
                 }
             });
@@ -916,8 +933,8 @@ function renderDashboard() {
         evaluatedSpots = evaluatedSpots.filter(spot => selectedThemes.includes(spot.category));
     }
 
-    // 권역 필터
-    if (regionFilter !== 'ALL') {
+    // 권역 필터 (드롭다운 값이 비어 있거나 전체('ALL')면 필터링하지 않음)
+    if (regionFilter && regionFilter !== 'ALL') {
         evaluatedSpots = evaluatedSpots.filter(spot => spot.region === regionFilter);
     }
 
@@ -1082,7 +1099,7 @@ function saveSidebarPreferencesToCurrentUser() {
         if (!currentUser.isGuest && currentUser.role !== 'guest') {
             fetch('/api/auth/profile', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: authHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({
                     id: currentUser.id,
                     email: currentUser.email,
@@ -1196,39 +1213,74 @@ let chatHistory = [];
 let geminiApiKey = localStorage.getItem('gemini_api_key') || '';
 
 /**
+ * 채팅/마크다운 HTML 정화기: 허용된 태그와 안전한 링크만 남기고 스크립트·이벤트 속성을 제거합니다.
+ */
+const CHAT_ALLOWED_TAGS = new Set(['P', 'BR', 'STRONG', 'B', 'EM', 'I', 'H2', 'H3', 'H4', 'UL', 'OL', 'LI', 'CODE', 'PRE', 'BLOCKQUOTE', 'HR', 'A']);
+const CHAT_DROP_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'SVG', 'MATH', 'FORM', 'INPUT', 'TEXTAREA', 'BUTTON', 'SELECT', 'LINK', 'META', 'BASE', 'IMG', 'VIDEO', 'AUDIO', 'SOURCE', 'CANVAS', 'TEMPLATE', 'NOSCRIPT']);
+
+function sanitizeChatHtml(html) {
+    const template = document.createElement('template');
+    template.innerHTML = String(html || '');
+
+    const walk = (parent) => {
+        Array.from(parent.children).forEach(el => {
+            const tag = el.tagName.toUpperCase();
+            if (CHAT_DROP_TAGS.has(tag)) {
+                el.remove();
+                return;
+            }
+            if (!CHAT_ALLOWED_TAGS.has(tag)) {
+                walk(el);
+                const frag = document.createDocumentFragment();
+                while (el.firstChild) frag.appendChild(el.firstChild);
+                el.replaceWith(frag);
+                return;
+            }
+
+            // 허용된 태그에서도 모든 속성은 제거하고, 링크의 안전한 href만 다시 부여
+            const rawHref = tag === 'A' ? (el.getAttribute('href') || '').trim() : '';
+            Array.from(el.attributes).forEach(attr => el.removeAttribute(attr));
+            if (tag === 'A' && /^(https?:\/\/|mailto:)/i.test(rawHref)) {
+                el.setAttribute('href', rawHref);
+                el.setAttribute('target', '_blank');
+                el.setAttribute('rel', 'noopener noreferrer nofollow');
+            }
+            walk(el);
+        });
+    };
+
+    walk(template.content);
+    return template.innerHTML;
+}
+
+/**
  * 챗봇 마크다운 텍스트 파서 (marked.js 라이브러리 및 정밀 정규식 엔진 지원)
  */
 function formatChatMarkdown(text) {
     if (!text) return '';
 
-    // 1) marked.js 라이브러리가 로드되어 있으면 사용
+    // 1) marked.js 라이브러리가 로드되어 있으면 사용 (출력은 반드시 sanitizeChatHtml 통과)
     if (typeof marked !== 'undefined') {
         try {
             if (typeof marked.parse === 'function') {
-                return marked.parse(text, { breaks: true, gfm: true });
+                return sanitizeChatHtml(marked.parse(String(text), { breaks: true, gfm: true }));
             }
             if (typeof marked === 'function') {
-                return marked(text);
+                return sanitizeChatHtml(marked(text));
             }
         } catch (e) {
             console.warn('marked.parse error:', e);
         }
     }
 
-    // 2) 고성능 자체 내장 마크다운 파서 Fallback
-    let html = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    // 2) 고성능 자체 내장 마크다운 파서 Fallback (원문 HTML은 먼저 전부 이스케이프)
+    let html = escapeHtml(String(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n'));
 
-    // 코드 블록 (```...```)
-    html = html.replace(/```([\s\S]*?)```/g, (match, code) => {
-        const escaped = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        return `<pre><code>${escaped}</code></pre>`;
-    });
+    // 코드 블록 (```...```) - 위에서 이미 이스케이프됨
+    html = html.replace(/```([\s\S]*?)```/g, (match, code) => `<pre><code>${code}</code></pre>`);
 
     // 인라인 코드 (`...`)
-    html = html.replace(/`([^`\n]+)`/g, (match, code) => {
-        const escaped = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        return `<code>${escaped}</code>`;
-    });
+    html = html.replace(/`([^`\n]+)`/g, (match, code) => `<code>${code}</code>`);
 
     // 제목 (#, ##, ###)
     html = html.replace(/^###[ \t]+(.*)$/gm, '<h4>$1</h4>');
@@ -1283,7 +1335,7 @@ function formatChatMarkdown(text) {
     if (inUl) result += '</ul>';
     if (inOl) result += '</ol>';
 
-    return result || `<p>${html}</p>`;
+    return sanitizeChatHtml(result || `<p>${html}</p>`);
 }
 
 function appendChatMessage(role, content, notice = null) {
@@ -1291,13 +1343,15 @@ function appendChatMessage(role, content, notice = null) {
     const msgDiv = document.createElement('div');
     msgDiv.className = `chat-msg ${role}`;
 
-    const formattedContent = role === 'bot' ? formatChatMarkdown(content) : `<p>${content}</p>`;
+    const formattedContent = role === 'bot'
+        ? formatChatMarkdown(content)
+        : `<p>${escapeHtml(content).replace(/\n/g, '<br>')}</p>`;
     const botIcon = isDocentMode ? '🏛️' : '🍊';
     const avatar = role === 'bot' ? `<div class="msg-avatar">${botIcon}</div>` : '';
 
     let noticeHtml = '';
     if (notice) {
-        noticeHtml = `<div style="margin-top: 8px; font-size: 11px; color: #ea580c; background: #fff7ed; padding: 4px 8px; border-radius: 6px; border: 1px dashed #fed7aa;"><i class="fa-solid fa-circle-info"></i> ${notice}</div>`;
+        noticeHtml = `<div style="margin-top: 8px; font-size: 11px; color: #ea580c; background: #fff7ed; padding: 4px 8px; border-radius: 6px; border: 1px dashed #fed7aa;"><i class="fa-solid fa-circle-info"></i> ${escapeHtml(notice)}</div>`;
     }
 
     msgDiv.innerHTML = `
@@ -1453,7 +1507,7 @@ async function sendChatMessage(messageText) {
     try {
         const res = await fetch('/api/chat', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 message: text,
                 history: chatHistory,
@@ -1461,6 +1515,12 @@ async function sendChatMessage(messageText) {
                 apiKey: geminiApiKey
             })
         });
+
+        if (res.status === 401) {
+            typingIndicator.classList.add('hidden');
+            handleExpiredSession();
+            return;
+        }
 
         const data = await res.json();
         typingIndicator.classList.add('hidden');
@@ -1558,7 +1618,37 @@ function setupChatbot() {
 // -----------------------------------------------------------------------------
 // 8. 사용자 인증(Google 간편가입/로그인) 및 관리자 통계 모듈
 // -----------------------------------------------------------------------------
-let currentUser = JSON.parse(localStorage.getItem('jeju_user') || 'null');
+function authHeaders(extra = {}) {
+    const token = localStorage.getItem('jeju_token') || '';
+    return token ? { ...extra, Authorization: `Bearer ${token}` } : { ...extra };
+}
+
+function setAuthSession(data) {
+    if (!data || !data.user) return;
+    currentUser = data.user;
+    localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+    if (data.token) localStorage.setItem('jeju_token', data.token);
+}
+
+function clearAuthSession() {
+    currentUser = null;
+    localStorage.removeItem('jeju_user');
+    localStorage.removeItem('jeju_token');
+}
+
+function handleExpiredSession() {
+    clearAuthSession();
+    updateAuthUI();
+    const chatWindow = document.getElementById('chatWindow');
+    if (chatWindow) chatWindow.classList.add('hidden');
+    alert('로그인 세션이 만료되었습니다. 다시 로그인해 주세요.');
+    openAuthModal('login');
+}
+
+let currentUser = (() => {
+    const parsed = safeParseJson(localStorage.getItem('jeju_user'), null);
+    return (parsed && typeof parsed === 'object') ? parsed : null;
+})();
 
 function showWelcomeChoiceModal() {
     const modal = document.getElementById('welcomeChoiceModal');
@@ -1623,7 +1713,7 @@ function updateAuthUI() {
             <div class="user-logged-wrap guest-wrap">
                 <span class="user-profile-badge guest-badge" title="게스트 둘러보기 모드">
                     <i class="fa-solid fa-user-clock" style="color: #ea580c;"></i>
-                    <strong>${currentUser.name}</strong>
+                    <strong>${escapeHtml(currentUser.name)}</strong>
                     <small style="color: #ea580c; font-weight: 800; margin-left: 2px;">(게스트)</small>
                 </span>
                 <button id="btnOpenEditProfile" class="btn-profile-edit" title="게스트 여행 취향 설정">
@@ -1656,8 +1746,8 @@ function updateAuthUI() {
             <div class="user-logged-wrap">
                 <span class="user-profile-badge ${isGoogle ? 'google-badge' : ''}" title="로그인된 계정">
                     ${isGoogle ? '<i class="fa-brands fa-google" style="color: #4285F4;"></i>' : '<i class="fa-solid fa-user"></i>'}
-                    <strong>${currentUser.name || currentUser.username}</strong>
-                    ${userTag ? `<small style="opacity: 0.85; margin-left: 2px;">(${userTag})</small>` : ''}
+                    <strong>${escapeHtml(currentUser.name || currentUser.username)}</strong>
+                    ${userTag ? `<small style="opacity: 0.85; margin-left: 2px;">(${escapeHtml(userTag)})</small>` : ''}
                 </span>
                 <button id="btnOpenEditProfile" class="btn-profile-edit" title="내 프로필 및 여행 취향 수정">
                     <i class="fa-solid fa-user-pen"></i> <span>프로필 수정</span>
@@ -1760,9 +1850,8 @@ async function handleLogin(e) {
         });
         const data = await res.json();
 
-        if (data.success && data.user) {
-            currentUser = data.user;
-            localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+        if (data.success && data.user && data.token) {
+            setAuthSession(data);
             updateAuthUI();
             closeAuthModal();
             syncUserPreferencesToSidebar(currentUser);
@@ -1804,9 +1893,8 @@ async function handleRegister(e) {
         });
         const data = await res.json();
 
-        if (data.success && data.user) {
-            currentUser = data.user;
-            localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+        if (data.success && data.user && data.token) {
+            setAuthSession(data);
             updateAuthUI();
             closeAuthModal();
             syncUserPreferencesToSidebar(currentUser);
@@ -1848,8 +1936,9 @@ function parseGoogleJwt(token) {
 
 /**
  * Google 프로필 정보로 로그인 및 신규 온보딩 연동
+ * 서버가 Google 토큰을 직접 검증하므로, 클라이언트는 이메일이 아닌 검증용 토큰을 함께 보냅니다.
  */
-async function processGoogleUserProfile(profile) {
+async function processGoogleUserProfile(profile, proof = {}) {
     if (!profile || !profile.email) {
         alert('구글 계정 정보를 가져오지 못했습니다.');
         return;
@@ -1865,9 +1954,8 @@ async function processGoogleUserProfile(profile) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                email: profile.email,
-                name: profile.name || profile.given_name || profile.email.split('@')[0],
-                picture: profile.picture || '',
+                idToken: proof.idToken || '',
+                accessToken: proof.accessToken || '',
                 age,
                 gender,
                 themes
@@ -1875,9 +1963,8 @@ async function processGoogleUserProfile(profile) {
         });
         const data = await res.json();
 
-        if (data.success && data.user) {
-            currentUser = data.user;
-            localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+        if (data.success && data.user && data.token) {
+            setAuthSession(data);
             updateAuthUI();
             closeAuthModal();
             syncUserPreferencesToSidebar(currentUser);
@@ -1904,7 +1991,7 @@ async function handleGoogleCredentialResponse(response) {
     if (!response || !response.credential) return;
     const payload = parseGoogleJwt(response.credential);
     if (payload && payload.email) {
-        await processGoogleUserProfile(payload);
+        await processGoogleUserProfile(payload, { idToken: response.credential });
     }
 }
 
@@ -1931,7 +2018,7 @@ async function checkUrlOAuthToken() {
                 });
                 const profile = await userInfoRes.json();
                 if (profile && profile.email) {
-                    await processGoogleUserProfile(profile);
+                    await processGoogleUserProfile(profile, { accessToken });
                 }
             } catch (err) {
                 console.error('Google OAuth URL 토큰 파싱 실패:', err);
@@ -1970,7 +2057,7 @@ async function initGoogleIdentity() {
                                 headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
                             });
                             const profile = await userInfoRes.json();
-                            await processGoogleUserProfile(profile);
+                            await processGoogleUserProfile(profile, { accessToken: tokenResponse.access_token });
                         } catch (err) {
                             console.error('Google 사용자 정보 조회 실패:', err);
                         }
@@ -2009,7 +2096,7 @@ async function handleGoogleAuth() {
                             headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
                         });
                         const profile = await userInfoRes.json();
-                        await processGoogleUserProfile(profile);
+                        await processGoogleUserProfile(profile, { accessToken: tokenResponse.access_token });
                     }
                 }
             });
@@ -2118,13 +2205,8 @@ async function handleOnboardingSubmit(e) {
     try {
         const res = await fetch('/api/auth/profile', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
-                id: currentUser ? currentUser.id : null,
-                email: currentUser ? currentUser.email : null,
-                username: currentUser ? currentUser.username : null,
-                role: currentUser ? currentUser.role : 'user',
-                provider: currentUser ? currentUser.provider : 'local',
                 name,
                 age,
                 gender,
@@ -2132,6 +2214,11 @@ async function handleOnboardingSubmit(e) {
                 themes
             })
         });
+        if (res.status === 401) {
+            closeOnboardingModal();
+            handleExpiredSession();
+            return;
+        }
         const data = await res.json();
         if (data.success && data.user) {
             currentUser = data.user;
@@ -2157,8 +2244,7 @@ function handleLogout() {
     const isGuest = currentUser && (currentUser.isGuest || currentUser.role === 'guest');
     const msg = isGuest ? '게스트 이용을 종료하시겠습니까?' : '로그아웃 하시겠습니까?';
     if (confirm(msg)) {
-        currentUser = null;
-        localStorage.removeItem('jeju_user');
+        clearAuthSession();
         updateAuthUI();
         alert(isGuest ? '게스트 이용이 종료되었습니다.' : '로그아웃 되었습니다.');
         showWelcomeChoiceModal();
@@ -2182,11 +2268,17 @@ function closeAdminStatsModal() {
 
 async function loadAndRenderAdminStats() {
     try {
-        const res = await fetch(`/api/admin/stats?t=${Date.now()}`);
+        const res = await fetch(`/api/admin/stats?t=${Date.now()}`, { headers: authHeaders() });
+        if (res.status === 401) {
+            closeAdminStatsModal();
+            handleExpiredSession();
+            return;
+        }
         const data = await res.json();
 
         if (!data || !data.success) {
-            alert('통계 데이터를 불러오지 못했습니다.');
+            if (res.status === 403) closeAdminStatsModal();
+            alert(data && data.error ? data.error : '통계 데이터를 불러오지 못했습니다.');
             return;
         }
 
@@ -2206,11 +2298,11 @@ async function loadAndRenderAdminStats() {
             const row = document.createElement('div');
             row.className = 'bar-row';
             row.innerHTML = `
-                <span class="bar-label">${label}</span>
+                <span class="bar-label">${escapeHtml(label)}</span>
                 <div class="bar-track">
                     <div class="bar-fill" style="width: ${percent}%;"></div>
                 </div>
-                <span class="bar-val">${count}명 (${percent}%)</span>
+                <span class="bar-val">${Number(count) || 0}명 (${percent}%)</span>
             `;
             ageContainer.appendChild(row);
         });
@@ -2242,8 +2334,8 @@ async function loadAndRenderAdminStats() {
                 const row = document.createElement('div');
                 row.className = 'theme-rank-item';
                 row.innerHTML = `
-                    <span><strong>#${idx + 1}</strong> ${item.name}</span>
-                    <b>${item.count}명 (${item.percent}%)</b>
+                    <span><strong>#${idx + 1}</strong> ${escapeHtml(item.name)}</span>
+                    <b>${Number(item.count) || 0}명 (${Number(item.percent) || 0}%)</b>
                 `;
                 themesContainer.appendChild(row);
             });
@@ -2273,16 +2365,19 @@ async function loadAndRenderAdminStats() {
                     ? `<span class="role-admin-badge">👑 관리자</span> `
                     : '';
 
-                const themesList = (u.themes || []).map(t => `<span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:10.5px;margin-right:2px;">${t}</span>`).join('');
+                const themesList = (u.themes || []).map(t => `<span style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:10.5px;margin-right:2px;">${escapeHtml(t)}</span>`).join('');
+
+                const createdLabel = typeof u.createdAt === 'string' ? u.createdAt : '-';
+                const loginLabel = typeof u.lastLoginAt === 'string' && u.lastLoginAt.length >= 16 ? u.lastLoginAt.slice(5, 16) : '-';
 
                 tr.innerHTML = `
-                    <td>${roleBadge}<strong>${u.name || '-'}</strong></td>
-                    <td><code style="font-size:11px;">${u.email || '-'}</code></td>
+                    <td>${roleBadge}<strong>${escapeHtml(u.name || '-')}</strong></td>
+                    <td><code style="font-size:11px;">${escapeHtml(u.email || '-')}</code></td>
                     <td>${providerBadge}</td>
-                    <td>${u.age ? u.age + '대' : '-'} / ${u.gender === 'W' ? '여' : (u.gender === 'M' ? '남' : '-')}</td>
+                    <td>${u.age ? escapeHtml(u.age) + '대' : '-'} / ${u.gender === 'W' ? '여' : (u.gender === 'M' ? '남' : '-')}</td>
                     <td>${themesList || '-'}</td>
-                    <td style="font-size:11px;color:#64748b;">${u.createdAt || '-'}</td>
-                    <td style="font-size:11px;color:#16a34a;font-weight:600;">${u.lastLoginAt ? u.lastLoginAt.slice(5, 16) : '-'}</td>
+                    <td style="font-size:11px;color:#64748b;">${escapeHtml(createdLabel)}</td>
+                    <td style="font-size:11px;color:#16a34a;font-weight:600;">${escapeHtml(loginLabel)}</td>
                 `;
                 tableBody.appendChild(tr);
             });
@@ -2366,6 +2461,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupAuthAndAdmin();
     await initGoogleIdentity();
     await updateRealtimeData();
+
+    // 저장된 로그인 세션이 서버에서 아직 유효한지 확인 (서버 재시작/토큰 만료 대비)
+    if (currentUser && !(currentUser.isGuest || currentUser.role === 'guest')) {
+        try {
+            const meRes = await fetch('/api/auth/me', { headers: authHeaders() });
+            if (meRes.ok) {
+                const meData = await meRes.json();
+                if (meData.success && meData.user) {
+                    currentUser = meData.user;
+                    localStorage.setItem('jeju_user', JSON.stringify(currentUser));
+                } else {
+                    clearAuthSession();
+                }
+            } else if (meRes.status === 401) {
+                clearAuthSession();
+            }
+        } catch (e) {
+            // 일시적인 네트워크 오류 시에는 기존 화면을 유지
+        }
+        updateAuthUI();
+    }
 
     // 자동 사용자 설정 동기화 또는 첫 방문 선택 모달 띄우기
     if (currentUser) {

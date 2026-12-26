@@ -96,11 +96,13 @@ function callGeminiAPI(apiKey, userMessage, history = [], context = {}) {
             const options = {
                 hostname: 'generativelanguage.googleapis.com',
                 port: 443,
-                path: `/v1beta/models/${modelName}:generateContent?key=${safeApiKey}`,
+                path: `/v1beta/models/${encodeURIComponent(modelName)}:generateContent`,
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Content-Length': Buffer.byteLength(reqBody, 'utf8')
+                    'Content-Length': Buffer.byteLength(reqBody, 'utf8'),
+                    // API 키를 URL 쿼리스트링에 노출하지 않고 헤더로 전달
+                    'x-goog-api-key': safeApiKey
                 },
                 timeout: 60000 
             };
@@ -110,6 +112,11 @@ function callGeminiAPI(apiKey, userMessage, history = [], context = {}) {
             const req = https.request(options, (res) => {
                 res.setEncoding('utf8');
                 let data = '';
+                res.on('error', () => {
+                    if (isHandled) return;
+                    isHandled = true;
+                    tryNextModel(index + 1);
+                });
                 res.on('data', chunk => data += chunk);
                 res.on('end', () => {
                     if (isHandled) return;

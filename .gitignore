@@ -3,6 +3,11 @@
 .env.local
 .env.*.local
 
+# 런타임 사용자 데이터베이스 (비밀번호 해시·세션 비밀키 포함, 절대 커밋 금지)
+users.json
+users.json.*
+*.tmp
+
 # 종속성
 node_modules/
 npm-debug.log*
