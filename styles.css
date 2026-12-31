@@ -4202,3 +4202,17 @@ body, .app-layout { background: var(--bg-main); color: var(--text-main); }
     .spots-container::-webkit-scrollbar { width: 7px; }
     .spots-container::-webkit-scrollbar-thumb { background: #cbbcac; border-radius: 8px; }
 }
+
+/* Keep the docent theme readable after applying the warm light theme tokens. */
+body.docent-mode .form-group > label {
+    color: #cbd5e1 !important;
+}
+body.docent-mode .sidebar .kma-desc-text,
+body.docent-mode .sidebar-footer small,
+body.docent-mode .map-header small,
+body.docent-mode .top-header .subtitle {
+    color: #aab7c9 !important;
+}
+body.docent-mode .brand-icon {
+    background: #1e293b;
+}
