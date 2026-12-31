@@ -1,13 +1,13 @@
 /* CSS Styles for Jeju Smart Tourism Curator */
 :root {
-    --primary: #f97316;
-    --primary-dark: #ea580c;
-    --primary-light: #ffedd5;
-    --bg-main: #f8fafc;
+    --primary: #e76f3c;
+    --primary-dark: #c6532b;
+    --primary-light: #fff0e7;
+    --bg-main: #f4f7f6;
     --bg-card: #ffffff;
     --text-main: #0f172a;
     --text-sub: #64748b;
-    --border-color: #e2e8f0;
+    --border-color: #e1e8e5;
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
     --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
     --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
@@ -30,19 +30,42 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+button,
+input,
+select {
+    font: inherit;
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.48);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
 /* Layout */
 .app-layout {
     display: flex;
     min-height: 100vh;
+    background: #f4f7f6;
 }
 
 /* Sidebar */
 .sidebar {
-    width: 320px;
-    min-width: 300px;
-    background-color: #ffffff;
+    width: 292px;
+    min-width: 276px;
+    background: linear-gradient(180deg, #fff 0%, #fbfdfc 100%);
     border-right: 1px solid var(--border-color);
-    padding: 24px 20px;
+    padding: 22px 18px;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -261,10 +284,10 @@ body {
 /* Main Content */
 .main-content {
     flex: 1;
-    padding: 24px 32px;
+    padding: 24px clamp(18px, 2.6vw, 40px);
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
     max-width: 1600px;
     overflow: visible;
 }
@@ -274,11 +297,11 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #ffffff;
-    padding: 14px 20px;
+    background: linear-gradient(115deg, #ffffff 0%, #fffaf6 100%);
+    padding: 18px 22px;
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
-    border: 1px solid var(--border-color);
+    box-shadow: 0 8px 24px rgba(28, 47, 39, 0.055);
+    border: 1px solid #e9eeea;
     gap: 14px;
 }
 
@@ -541,6 +564,7 @@ body {
     padding: 12px 18px;
     border-radius: var(--radius-md);
     border: 1px solid var(--border-color);
+    box-shadow: 0 5px 18px rgba(28, 47, 39, 0.045);
 }
 
 .search-box {
@@ -741,8 +765,8 @@ body {
 /* Split View: Map + Cards */
 .content-split {
     display: grid;
-    grid-template-columns: 1fr 1.1fr;
-    gap: 20px;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 18px;
     align-items: start;
 }
 
@@ -751,14 +775,14 @@ body {
     background: #ffffff;
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-color);
-    padding: 16px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    padding: 14px;
+    box-shadow: 0 10px 30px rgba(28, 47, 39, 0.075);
     display: flex;
     flex-direction: column;
     gap: 12px;
-    height: calc(100vh - 48px);
-    max-height: 820px;
-    min-height: 500px;
+    height: calc(100vh - 40px);
+    max-height: 900px;
+    min-height: 440px;
     position: sticky;
     top: 20px;
     z-index: 15;
@@ -826,7 +850,11 @@ body.docent-mode #jejuMap {
     padding: 4px;
     border: 1px solid var(--border-color);
     border-radius: 10px;
-    background: #f8fafc;
+    background: #eef2f0;
+    position: sticky;
+    top: 10px;
+    z-index: 20;
+    box-shadow: 0 4px 14px rgba(20, 35, 29, 0.06);
 }
 
 .workspace-tab {
@@ -859,11 +887,11 @@ body.docent-mode #jejuMap {
     background: #ffffff;
     border-radius: var(--radius-md);
     padding: 18px 20px;
-    border-left: 6px solid #64748b;
+    border-left: 4px solid #64748b;
     border-top: 1px solid var(--border-color);
     border-right: 1px solid var(--border-color);
     border-bottom: 1px solid var(--border-color);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 5px 16px rgba(28, 47, 39, 0.045);
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -889,8 +917,8 @@ body.docent-mode #jejuMap {
 }
 
 .spot-card:hover, .spot-card.active-highlight {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px rgba(28, 47, 39, 0.09);
 }
 
 .spot-card.score-tier-highest:hover, .spot-card.score-tier-highest.active-highlight {
@@ -2757,6 +2785,10 @@ body.docent-mode #jejuMap {
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
     }
 
+    .workspace-tabs {
+        top: 6px;
+    }
+
     .dashboard-grid {
         grid-template-columns: 1fr;
     }
@@ -2767,6 +2799,32 @@ body.docent-mode #jejuMap {
     .main-content {
         padding: 12px 12px 40px;
         gap: 12px;
+    }
+
+    .content-split {
+        gap: 14px;
+    }
+
+    .spots-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    .workspace-tabs {
+        position: sticky;
+        top: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .workspace-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .workspace-tab {
+        min-height: 40px;
+        padding-inline: 12px;
     }
 
     .top-header {
@@ -2870,7 +2928,8 @@ body.docent-mode #jejuMap {
         position: static;
         z-index: 10;
         padding: 10px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+        border-radius: 16px;
+        box-shadow: 0 8px 22px rgba(28, 47, 39, 0.09);
     }
 
     .spot-card {
@@ -3200,12 +3259,16 @@ body.docent-mode #jejuMap {
 
 /* 2. Full Body Docent Mode (앤틱 다크 뮤지엄 테마) */
 body.docent-mode {
-    background-color: #0b0f19;
+    background: #0b0f19;
     color: #f1f5f9;
 }
 
+body.docent-mode .app-layout {
+    background: #0b0f19;
+}
+
 body.docent-mode .sidebar {
-    background-color: #0f172a;
+    background: #0f172a;
     border-right-color: #1e293b;
 }
 
@@ -3264,7 +3327,7 @@ body.docent-mode .checkbox-chip.selected {
 }
 
 body.docent-mode .top-header {
-    background-color: #131c2e;
+    background: linear-gradient(115deg, #131c2e 0%, #101827 100%);
     border-color: #1e293b;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
@@ -3286,9 +3349,82 @@ body.docent-mode .live-indicator {
 body.docent-mode .status-card,
 body.docent-mode .map-wrapper,
 body.docent-mode .toolbar {
-    background-color: #131c2e;
+    background: #131c2e;
     border-color: #1e293b;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+body.docent-mode .workspace-tabs {
+    background: #0f172a;
+    border-color: #334155;
+}
+
+body.docent-mode .workspace-tab {
+    color: #cbd5e1;
+}
+
+body.docent-mode .workspace-tab:hover,
+body.docent-mode .workspace-tab.active {
+    background: #1e293b;
+    color: #fbbf24;
+    box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35);
+}
+
+body.docent-mode .recommendation-tag {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+}
+
+body.docent-mode .itinerary-bar {
+    background: #131c2e;
+    border-color: #92400e;
+    color: #f1f5f9;
+}
+
+body.docent-mode .itinerary-heading,
+body.docent-mode .itinerary-heading span,
+body.docent-mode .itinerary-note,
+body.docent-mode .itinerary-name {
+    color: #fbbf24;
+}
+
+body.docent-mode .itinerary-list li {
+    background: #1e293b;
+    border-color: #334155;
+}
+
+body.docent-mode .itinerary-order {
+    background: #78350f;
+    color: #fde68a;
+}
+
+body.docent-mode .itinerary-move,
+body.docent-mode .itinerary-remove,
+body.docent-mode .itinerary-clear-btn {
+    background: #0f172a;
+    border-color: #475569;
+    color: #e2e8f0;
+}
+
+body.docent-mode .itinerary-route-link {
+    color: #93c5fd;
+}
+
+body.docent-mode .btn-utility {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+
+body.docent-mode .btn-utility:hover,
+body.docent-mode .btn-utility.active {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: #b45309;
+    color: #fcd34d;
+}
+
+body.docent-mode .popup-image-credit {
+    color: #fff;
 }
 
 body.docent-mode .status-card h3,
