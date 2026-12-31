@@ -27,10 +27,6 @@
                         <p class="brand-sub">Real-Time Travel Curator</p>
                     </div>
                 </div>
-                <button id="btnMobileSidebarToggle" class="btn-sidebar-toggle" aria-label="조건 설정 열기/닫기">
-                    <i class="fa-solid fa-sliders"></i>
-                    <span id="sidebarToggleLabel">설정 접기</span>
-                </button>
             </div>
 
             <div id="sidebarBody" class="sidebar-body">
@@ -115,11 +111,16 @@
             </div>
         </aside>
 
+        <button id="mobileSidebarBackdrop" class="mobile-sidebar-backdrop" type="button" aria-label="메뉴 닫기" tabindex="-1"></button>
+
         <!-- Main Content Area -->
         <main class="main-content">
             <!-- Header Banner -->
             <header class="top-header">
                 <div class="top-header-left">
+                    <button id="btnMobileSidebarToggle" class="btn-sidebar-toggle" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sidebarBody">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
                     <h1>🍊 제주 실시간 스마트 관광 큐레이터</h1>
                     <p class="subtitle">기상청 위성 API × ITS 도로교통정보 × 권역별 실시간 혼잡도 × 인구통계 융합 추천 엔진</p>
                 </div>

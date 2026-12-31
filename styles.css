@@ -3953,3 +3953,111 @@ body.docent-mode .auth-divider span {
 body.docent-mode .auth-divider:before {
     border-color: #1e293b;
 }
+
+/* Mobile: keep the map as the first large surface and move filters into a drawer. */
+.mobile-sidebar-backdrop { display: none; }
+
+@media (max-width: 768px) {
+    .app-layout { display: block; min-height: 100dvh; }
+    .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 1200;
+        width: min(86vw, 340px);
+        height: 100dvh;
+        padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 0;
+        border-right: 1px solid var(--border-color);
+        border-radius: 0 18px 18px 0;
+        box-shadow: 14px 0 40px rgba(15, 23, 42, .2);
+        transform: translateX(-110%);
+        transition: transform .24s ease;
+        background: var(--surface-color, #fff);
+    }
+    body.mobile-menu-open .sidebar { transform: translateX(0); }
+    .sidebar-body, .sidebar-body.collapsed { display: block !important; }
+    .sidebar-footer { margin-bottom: 12px; }
+    .mobile-sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1190;
+        display: block;
+        border: 0;
+        background: rgba(15, 23, 42, .48);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity .2s ease, visibility .2s ease;
+    }
+    body.mobile-menu-open .mobile-sidebar-backdrop { opacity: 1; visibility: visible; }
+    body.mobile-menu-open { overflow: hidden; }
+
+    .main-content { display: flex; flex-direction: column; padding: 10px 12px max(26px, env(safe-area-inset-bottom)); gap: 10px; }
+    .top-header { position: relative; padding: 12px 12px 10px; gap: 8px; }
+    .top-header { order: 0; }
+    .top-header-left { display: flex; align-items: center; gap: 10px; }
+    .top-header-left h1 { margin: 0; font-size: 16px; }
+    .top-header .subtitle { display: none; }
+    .btn-sidebar-toggle {
+        display: inline-flex;
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 13px;
+        background: var(--surface-color, #fff);
+        color: var(--text-color, #1e293b);
+        font-size: 18px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+    }
+    .top-header-right { min-height: 36px; }
+    .weather-card, .dashboard-grid, .dashboard-panel { margin-bottom: 0; }
+    .toolbar { order: 1; padding: 10px; gap: 8px; }
+    .filter-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filter-controls .btn-utility { min-height: 40px; justify-content: center; }
+    .content-split { order: 2; display: flex; flex-direction: column; gap: 10px; }
+    .dashboard-grid { order: 3; }
+    .map-wrapper {
+        order: 0;
+        position: relative;
+        top: auto;
+        width: 100%;
+        height: clamp(360px, 57dvh, 560px);
+        min-height: 360px;
+        padding: 8px;
+        border-radius: 16px;
+    }
+    .map-header { min-height: 42px; padding: 2px 4px 8px; }
+    .map-header small { display: block; max-width: 72vw; font-size: 10px; }
+    #jejuMap { min-height: 0; height: calc(100% - 48px); border-radius: 12px; }
+    .spots-list-wrapper { order: 1; min-width: 0; }
+    .spots-header { flex-direction: row; align-items: center; gap: 6px; }
+    .spots-header h3 { margin: 0; font-size: 14px; }
+    .recommendation-tag { font-size: 10px; }
+    .workspace-tabs { top: 0; z-index: 20; margin: 8px 0; }
+    .workspace-tab { min-height: 36px; padding: 7px 10px; font-size: 12px; }
+    .spots-container { gap: 8px; }
+    .spot-card { padding: 11px 12px; gap: 6px; border-radius: 13px; }
+    .spot-card-top { gap: 8px; }
+    .spot-name { font-size: 14px; line-height: 1.35; }
+    .spot-description, .spot-meta, .spot-card p { font-size: 11px; line-height: 1.45; }
+    .spot-breakdown-bar { padding-top: 5px; }
+    .spot-action-row { flex-direction: row; flex-wrap: wrap; }
+    .spot-action-row .btn-naver-search, .spot-action-row .btn-naver-navi { flex: 1 1 130px; width: auto; min-height: 38px; }
+}
+
+@media (max-width: 480px) {
+    .main-content { padding-inline: 8px; }
+    .map-wrapper { height: clamp(350px, 55dvh, 500px); min-height: 350px; }
+    .top-header-right .live-indicator { font-size: 10px; }
+    .spots-header h3 { font-size: 13px; }
+    .recommendation-tag { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar, .mobile-sidebar-backdrop { transition: none; }
+}

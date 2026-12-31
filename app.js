@@ -1662,23 +1662,28 @@ function setupEventListeners() {
 
     // 모바일 사이드바 조건 설정 토글 버튼
     const btnMobileSidebarToggle = document.getElementById('btnMobileSidebarToggle');
-    const sidebarBody = document.getElementById('sidebarBody');
-    const sidebarToggleLabel = document.getElementById('sidebarToggleLabel');
+    const mobileSidebarBackdrop = document.getElementById('mobileSidebarBackdrop');
+    const setMobileMenuOpen = (open) => {
+        const shouldOpen = Boolean(open && window.matchMedia('(max-width: 768px)').matches);
+        document.body.classList.toggle('mobile-menu-open', shouldOpen);
+        btnMobileSidebarToggle?.setAttribute('aria-expanded', String(shouldOpen));
+        btnMobileSidebarToggle?.setAttribute('aria-label', shouldOpen ? '메뉴 닫기' : '메뉴 열기');
+        if (shouldOpen) mobileSidebarBackdrop?.focus({ preventScroll: true });
+    };
 
-    if (btnMobileSidebarToggle && sidebarBody) {
-        // 모바일 화면에서는 기본적으로 닫힌 상태로 시작 (원클릭으로 열기)
-        if (window.innerWidth <= 768) {
-            sidebarBody.classList.add('collapsed');
-            if (sidebarToggleLabel) sidebarToggleLabel.textContent = '설정 열기';
+    btnMobileSidebarToggle?.addEventListener('click', () => {
+        setMobileMenuOpen(!document.body.classList.contains('mobile-menu-open'));
+    });
+    mobileSidebarBackdrop?.addEventListener('click', () => setMobileMenuOpen(false));
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && document.body.classList.contains('mobile-menu-open')) {
+            setMobileMenuOpen(false);
+            btnMobileSidebarToggle?.focus();
         }
-
-        btnMobileSidebarToggle.addEventListener('click', () => {
-            const isCollapsed = sidebarBody.classList.toggle('collapsed');
-            if (sidebarToggleLabel) {
-                sidebarToggleLabel.textContent = isCollapsed ? '설정 열기' : '설정 접기';
-            }
-        });
-    }
+    });
+    window.matchMedia('(min-width: 769px)').addEventListener('change', (event) => {
+        if (event.matches) setMobileMenuOpen(false);
+    });
 }
 
 // -----------------------------------------------------------------------------
