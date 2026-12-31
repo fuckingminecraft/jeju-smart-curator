@@ -4183,5 +4183,22 @@ body, .app-layout { background: var(--bg-main); color: var(--text-main); }
         min-height: 500px;
     }
     .spots-list-wrapper { min-width: 0; }
-    .spots-container { grid-template-columns: minmax(0, 1fr); }
+    .spots-list-wrapper {
+        height: min(72vh, 760px);
+        min-height: 0;
+        overflow: hidden;
+    }
+    .spots-container {
+        grid-template-columns: minmax(0, 1fr);
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        align-content: start;
+        padding: 0 7px 8px 0;
+        scrollbar-width: thin;
+        scrollbar-color: #cbbcac transparent;
+    }
+    .spots-container::-webkit-scrollbar { width: 7px; }
+    .spots-container::-webkit-scrollbar-thumb { background: #cbbcac; border-radius: 8px; }
 }
