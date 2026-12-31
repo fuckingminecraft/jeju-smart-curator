@@ -14,7 +14,7 @@
     <!-- Marked.js for Markdown Rendering in Chatbot -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="redesign.css?v=20261231-2">
+    <link rel="stylesheet" href="redesign.css?v=20270101-1">
 </head>
 <body>
     <div class="app-layout">
@@ -392,7 +392,15 @@
                 <form id="registerForm" class="auth-form hidden">
                     <div class="form-group">
                         <label for="regEmail">이메일 주소</label>
-                        <input type="email" id="regEmail" class="form-control" placeholder="user@example.com" required>
+                        <input type="email" id="regEmail" class="form-control" placeholder="user@example.com" autocomplete="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="regEmailCode">이메일 인증코드</label>
+                        <div class="email-code-row">
+                            <input type="text" id="regEmailCode" class="form-control" placeholder="6자리 인증코드" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-describedby="emailCodeStatusMsg">
+                            <button type="button" id="btnSendEmailCode" class="btn-send-code">인증코드 발송</button>
+                        </div>
+                        <div id="emailCodeStatusMsg" class="email-code-status hidden" role="status" aria-live="polite"></div>
                     </div>
                     <div class="form-group">
                         <label for="regPassword">비밀번호</label>
@@ -702,6 +710,6 @@
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <!-- App Logic -->
-    <script src="app.js"></script>
+    <script src="app.js?v=20270101-1"></script>
 </body>
 </html>

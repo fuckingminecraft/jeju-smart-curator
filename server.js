@@ -15,6 +15,9 @@ const { callGeminiAPI, generateSmartFallbackReply } = require('./chatbot');
 // 회원가입, 세션 인증, 관리자 통계, Google 토큰 검증 모듈
 const {
     registerUser,
+    requestEmailCode,
+    isEmailVerificationAvailable,
+    getEmailVerificationProvider,
     loginUser,
     googleAuth,
     updateUserProfile,
@@ -46,6 +49,33 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.resolve(__dirname);
 const MAX_BODY_BYTES = 200 * 1024;
 const DEFAULT_GOOGLE_CLIENT_ID = '612435353284-cqpkrenvvrin1b1neubtd7igoceurbtj.apps.googleusercontent.com';
+
+// 이메일 인증코드 요청 IP 제한 (10분에 10회)
+const EMAIL_CODE_IP_WINDOW_MS = 10 * 60 * 1000;
+const EMAIL_CODE_IP_MAX = 10;
+const emailCodeIpBuckets = new Map();
+
+function getClientIp(req) {
+    const forwarded = req.headers['x-forwarded-for'];
+    if (typeof forwarded === 'string' && forwarded.trim()) {
+        return forwarded.split(',')[0].trim();
+    }
+    return (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function checkEmailCodeIpLimit(ip) {
+    const now = Date.now();
+    let bucket = emailCodeIpBuckets.get(ip);
+    if (!bucket || now - bucket.start >= EMAIL_CODE_IP_WINDOW_MS) {
+        bucket = { start: now, count: 0 };
+        emailCodeIpBuckets.set(ip, bucket);
+    }
+    if (bucket.count >= EMAIL_CODE_IP_MAX) {
+        return { allowed: false, retryAfter: Math.max(1, Math.ceil((EMAIL_CODE_IP_WINDOW_MS - (now - bucket.start)) / 1000)) };
+    }
+    bucket.count += 1;
+    return { allowed: true };
+}
 
 // 기상청 API 허브 인증키 (.env 또는 Render 환경변수에서 로드, 소스에 하드코딩하지 않음)
 const KMA_AUTH_KEY = process.env.KMA_AUTH_KEY || '';
@@ -589,6 +619,24 @@ async function handleRequest(req, res) {
         return;
     }
 
+    // 3-1) 이메일 인증코드 발송 엔드포인트 (/api/auth/email-code)
+    if (reqPath === '/api/auth/email-code' && method === 'POST') {
+        const limit = checkEmailCodeIpLimit(getClientIp(req));
+        if (!limit.allowed) {
+            res.setHeader('Retry-After', String(limit.retryAfter));
+            sendJson(res, 429, { success: false, error: '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.', retryAfter: limit.retryAfter });
+            return;
+        }
+        const payload = await readJsonBody(req);
+        const result = await requestEmailCode({ email: payload.email });
+        const status = result.status || (result.success ? 200 : 400);
+        const response = { ...result };
+        delete response.status;
+        if (status === 429 && result.retryAfter) res.setHeader('Retry-After', String(result.retryAfter));
+        sendJson(res, status, response);
+        return;
+    }
+
     // 3) 회원가입 엔드포인트 (/api/auth/register)
     if (reqPath === '/api/auth/register' && method === 'POST') {
         const payload = await readJsonBody(req);
@@ -599,7 +647,8 @@ async function handleRequest(req, res) {
             age: payload.age,
             gender: payload.gender,
             themes: payload.themes,
-            companion: payload.companion
+            companion: payload.companion,
+            emailCode: payload.emailCode || payload.code
         });
         sendJson(res, result.success ? 200 : 400, result);
         return;
@@ -653,7 +702,11 @@ async function handleRequest(req, res) {
     // 8) 인증 설정 정보 엔드포인트 (/api/auth/config)
     if (reqPath === '/api/auth/config' && method === 'GET') {
         sendJson(res, 200, {
-            googleClientId: process.env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID
+            googleClientId: process.env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID,
+            emailVerification: {
+                available: isEmailVerificationAvailable(),
+                provider: getEmailVerificationProvider()
+            }
         });
         return;
     }
@@ -726,6 +779,10 @@ if (require.main === module) {
         console.log('🍊 제주 실시간 스마트 관광 큐레이터 웹 서버 구동 완료');
         console.log(`📍 기상청 관측소: 제주도 4대 지점(184, 185, 188, 189) 연동`);
         console.log(`🤖 Gemini AI 챗봇 모듈 (chatbot.js) 로드 완료`);
+        const mailProvider = getEmailVerificationProvider();
+        console.log(mailProvider
+            ? `✉️ 이메일 인증코드 발송: ${mailProvider} 연동됨`
+            : '✉️ 이메일 인증코드 발송: 미설정 (BREVO_API_KEY 또는 RESEND_API_KEY 필요)');
         console.log(`🌐 서버 주소: ${url}`);
         console.log('※ 서버를 종료하려면 [Ctrl + C]를 누르세요.');
         console.log('========================================================');

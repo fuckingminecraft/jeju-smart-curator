@@ -246,6 +246,45 @@ body.docent-mode .spot-tag.spot-pref-bonus { background: #3b2730; border-color: 
 body.docent-mode .spot-tag.spot-indoor { color: #a7efc1; }
 body.docent-mode .btn-naver-search { border-color: #465566; background: #263443; color: #dce7f0; }
 
+/* Email verification code row in sign-up form */
+.email-code-row { display: flex; align-items: stretch; gap: 8px; }
+.email-code-row .form-control { flex: 1 1 auto; min-width: 0; letter-spacing: .12em; }
+.btn-send-code {
+    flex: 0 0 auto;
+    min-height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--ui-accent);
+    border-radius: 11px;
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent-strong);
+    font-size: 12.5px;
+    font-weight: 750;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, opacity .18s ease;
+}
+.btn-send-code:hover:not(:disabled) { background: #cfeae2; }
+.btn-send-code:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.btn-send-code:disabled { opacity: .58; cursor: not-allowed; }
+.email-code-status {
+    margin-top: 7px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: var(--ui-muted);
+    word-break: keep-all;
+}
+.email-code-status.success { color: #0f766e; font-weight: 650; }
+.email-code-status.error { color: #b91c1c; font-weight: 650; }
+.email-code-status.hidden { display: none; }
+body.docent-mode .btn-send-code { background: #3b3327; border-color: #9e733d; color: #ffcf86; }
+body.docent-mode .btn-send-code:hover:not(:disabled) { background: #4a3d2b; }
+body.docent-mode .email-code-status.success { color: #8bdbac; }
+body.docent-mode .email-code-status.error { color: #ff9b9b; }
+@media (max-width: 420px) {
+    .email-code-row { flex-wrap: wrap; }
+    .btn-send-code { flex: 1 1 100%; }
+}
+
 @media (min-width: 1500px) {
     .main-content { padding-inline: clamp(28px, 2.4vw, 44px); }
     .content-split { grid-template-columns: minmax(0, 1fr) minmax(470px, 1.08fr); gap: 22px; }

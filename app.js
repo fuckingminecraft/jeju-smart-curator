@@ -2352,9 +2352,93 @@ async function handleLogin(e) {
     }
 }
 
+let emailCodeCooldownTimer = null;
+
+function setEmailCodeStatus(message, type = '') {
+    const statusBox = document.getElementById('emailCodeStatusMsg');
+    if (!statusBox) return;
+    statusBox.classList.remove('success', 'error', 'hidden');
+    if (!message) return;
+    if (type) statusBox.classList.add(type);
+    statusBox.textContent = message;
+}
+
+function startEmailCodeCooldown(seconds) {
+    const btn = document.getElementById('btnSendEmailCode');
+    if (!btn) return;
+    if (emailCodeCooldownTimer) clearInterval(emailCodeCooldownTimer);
+    let remaining = Math.max(1, parseInt(seconds, 10) || 60);
+    btn.disabled = true;
+    btn.textContent = `재발송 (${remaining}s)`;
+    emailCodeCooldownTimer = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+            clearInterval(emailCodeCooldownTimer);
+            emailCodeCooldownTimer = null;
+            btn.disabled = false;
+            btn.textContent = '인증코드 재발송';
+        } else {
+            btn.textContent = `재발송 (${remaining}s)`;
+        }
+    }, 1000);
+}
+
+async function handleSendEmailCode() {
+    const emailInput = document.getElementById('regEmail');
+    const btn = document.getElementById('btnSendEmailCode');
+    const codeInput = document.getElementById('regEmailCode');
+    const email = emailInput?.value.trim() || '';
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        setEmailCodeStatus('올바른 이메일 주소를 입력해주세요.', 'error');
+        emailInput?.focus();
+        return;
+    }
+    if (btn?.disabled) return;
+
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = '발송 중...';
+    }
+    setEmailCodeStatus('인증코드를 발송하고 있습니다...', '');
+
+    try {
+        const res = await fetch('/api/auth/email-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (data.success) {
+            setEmailCodeStatus(data.message || '인증코드를 보냈습니다. 메일함을 확인해주세요.', 'success');
+            startEmailCodeCooldown(data.retryAfter || 60);
+            codeInput?.focus();
+        } else {
+            setEmailCodeStatus(data.error || '인증코드 발송에 실패했습니다.', 'error');
+            if (data.retryAfter) {
+                startEmailCodeCooldown(data.retryAfter);
+            } else if (btn) {
+                btn.disabled = false;
+                btn.textContent = '인증코드 발송';
+            }
+            if (data.code === 'ALREADY_REGISTERED') {
+                document.getElementById('registerErrorMsg')?.classList.add('hidden');
+            }
+        }
+    } catch (err) {
+        setEmailCodeStatus('서버 연결 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.', 'error');
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = '인증코드 발송';
+        }
+    }
+}
+
 async function handleRegister(e) {
     e.preventDefault();
     const email = document.getElementById('regEmail').value.trim();
+    const emailCode = document.getElementById('regEmailCode')?.value.trim() || '';
     const password = document.getElementById('regPassword').value.trim();
     const name = document.getElementById('regName').value.trim();
     const age = parseInt(document.getElementById('regAge').value, 10);
@@ -2369,7 +2453,7 @@ async function handleRegister(e) {
         const res = await fetch('/api/auth/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password, name, age, gender, themes })
+            body: JSON.stringify({ email, password, name, age, gender, themes, emailCode })
         });
         const data = await res.json();
 
@@ -2390,6 +2474,9 @@ async function handleRegister(e) {
         } else {
             errorBox.textContent = data.error || '회원가입에 실패했습니다.';
             errorBox.classList.remove('hidden');
+            if (data.code === 'EMAIL_CODE_REQUIRED') {
+                document.getElementById('regEmailCode')?.focus();
+            }
         }
     } catch (err) {
         errorBox.textContent = '서버 통신 중 오류가 발생했습니다.';
@@ -2885,6 +2972,10 @@ function setupAuthAndAdmin() {
     // 폼 제출
     document.getElementById('loginForm')?.addEventListener('submit', handleLogin);
     document.getElementById('registerForm')?.addEventListener('submit', handleRegister);
+    document.getElementById('btnSendEmailCode')?.addEventListener('click', handleSendEmailCode);
+    document.getElementById('regEmailCode')?.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    });
     document.getElementById('btnGoogleAuth')?.addEventListener('click', handleGoogleAuth);
 
     // 온보딩 모달 제어 및 테마 칩 토글

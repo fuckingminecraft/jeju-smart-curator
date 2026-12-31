@@ -12,11 +12,23 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const https = require('https');
+const { sendVerificationCodeEmail, isMailConfigured, getMailProvider } = require('./mailer');
 
 const DB_FILE = process.env.DB_FILE || path.join(__dirname, 'users.json');
 const DEFAULT_GOOGLE_CLIENT_ID = '612435353284-cqpkrenvvrin1b1neubtd7igoceurbtj.apps.googleusercontent.com';
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const SCRYPT_KEY_LEN = 64;
+
+// 이메일 인증코드 정책
+const EMAIL_CODE_TTL_MS = 10 * 60 * 1000;
+const EMAIL_CODE_RESEND_COOLDOWN_MS = 60 * 1000;
+const EMAIL_CODE_MAX_ATTEMPTS = 5;
+const EMAIL_CODE_DAILY_LIMIT = 10;
+const EMAIL_CODE_DAY_MS = 24 * 60 * 60 * 1000;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+// 같은 이메일로 인증코드 발송이 동시에 두 번 진행되지 않도록 막는 메모리 잠금
+const emailSendsInFlight = new Set();
 
 function getNowString() {
     const now = new Date();
@@ -189,18 +201,195 @@ function getUserByToken(token) {
 }
 
 /* --------------------------------------------------------------------------
+ * 이메일 인증코드
+ * ------------------------------------------------------------------------ */
+function normalizeEmail(email) {
+    return (typeof email === 'string' ? email : '').trim().toLowerCase();
+}
+
+function isValidEmail(email) {
+    return typeof email === 'string' && email.length <= 254 && EMAIL_PATTERN.test(email);
+}
+
+function ensureEmailVerifications(db) {
+    if (!Array.isArray(db.emailVerifications)) db.emailVerifications = [];
+    return db.emailVerifications;
+}
+
+function hashEmailCode(db, email, code) {
+    return crypto.createHmac('sha256', getSessionSecret(db)).update(`${email}:${code}`).digest('hex');
+}
+
+function findAccountByEmailOrUsername(db, cleanEmail) {
+    return (db.users || []).find(u =>
+        String(u.email || '').toLowerCase() === cleanEmail ||
+        String(u.username || '').toLowerCase() === cleanEmail
+    );
+}
+
+function findVerificationIndex(list, email) {
+    return list.findIndex(v => v && v.email === email);
+}
+
+/**
+ * 인증코드 검증. 실패 시 시도 횟수/만료 기록을 DB에 반영하고,
+ * 성공 시 사용된 코드를 제거합니다(호출자가 이어서 saveDB).
+ */
+function verifyEmailCode(db, email, inputCode) {
+    const list = ensureEmailVerifications(db);
+    const idx = findVerificationIndex(list, email);
+    if (idx < 0) {
+        return { ok: false, error: '인증코드를 먼저 요청해주세요.' };
+    }
+    const record = list[idx];
+    const now = Date.now();
+
+    if (now > Number(record.expiresAt || 0)) {
+        list.splice(idx, 1);
+        saveDB(db);
+        return { ok: false, error: '인증코드가 만료되었습니다. 인증코드를 다시 요청해주세요.' };
+    }
+    if (Number(record.attempts || 0) >= EMAIL_CODE_MAX_ATTEMPTS) {
+        list.splice(idx, 1);
+        saveDB(db);
+        return { ok: false, error: '인증 시도 횟수를 초과했습니다. 인증코드를 다시 요청해주세요.' };
+    }
+
+    const cleanCode = (typeof inputCode === 'string' || typeof inputCode === 'number')
+        ? String(inputCode).trim()
+        : '';
+    if (!/^\d{6}$/.test(cleanCode)) {
+        return { ok: false, error: '이메일로 받은 6자리 인증코드를 입력해주세요.' };
+    }
+
+    const expected = Buffer.from(String(record.hash || ''), 'hex');
+    const actual = Buffer.from(hashEmailCode(db, email, cleanCode), 'hex');
+    const matches = expected.length > 0 && expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+    if (!matches) {
+        record.attempts = Number(record.attempts || 0) + 1;
+        if (record.attempts >= EMAIL_CODE_MAX_ATTEMPTS) {
+            list.splice(idx, 1);
+            saveDB(db);
+            return { ok: false, error: '인증 시도 횟수를 초과했습니다. 인증코드를 다시 요청해주세요.' };
+        }
+        saveDB(db);
+        return { ok: false, error: `인증코드가 일치하지 않습니다. (남은 시도 ${EMAIL_CODE_MAX_ATTEMPTS - record.attempts}회)` };
+    }
+
+    list.splice(idx, 1);
+    return { ok: true };
+}
+
+/**
+ * 이메일 인증코드 발급 및 실제 발송
+ * - 6자리 숫자 코드, 10분 유효, 1분 재발송 쿨다운, 하루 10회 제한, 5회 입력 실패 시 폐기
+ */
+async function requestEmailCode({ email } = {}) {
+    const cleanEmail = normalizeEmail(email);
+    if (!isValidEmail(cleanEmail)) {
+        return { success: false, status: 400, error: '올바른 이메일 주소를 입력해주세요.' };
+    }
+
+    const db = loadDB();
+    if (findAccountByEmailOrUsername(db, cleanEmail)) {
+        return { success: false, status: 409, code: 'ALREADY_REGISTERED', error: '이미 가입된 이메일입니다. 로그인 탭에서 로그인해주세요.' };
+    }
+    if (!isMailConfigured()) {
+        return { success: false, status: 503, code: 'MAIL_NOT_CONFIGURED', error: '이메일 인증 발송 서비스가 아직 설정되지 않았습니다. 잠시 후 다시 시도해주세요.' };
+    }
+    if (emailSendsInFlight.has(cleanEmail)) {
+        return { success: false, status: 429, error: '인증코드를 발송 중입니다. 잠시만 기다려주세요.' };
+    }
+
+    const now = Date.now();
+    const list = ensureEmailVerifications(db);
+    const idx = findVerificationIndex(list, cleanEmail);
+    const prev = idx >= 0 ? list[idx] : null;
+
+    if (prev && prev.sentAt && now - prev.sentAt < EMAIL_CODE_RESEND_COOLDOWN_MS) {
+        const retryAfter = Math.max(1, Math.ceil((EMAIL_CODE_RESEND_COOLDOWN_MS - (now - prev.sentAt)) / 1000));
+        return { success: false, status: 429, retryAfter, error: `인증코드는 ${retryAfter}초 후에 다시 요청할 수 있습니다.` };
+    }
+    const sameDay = prev && prev.dayStart && now - prev.dayStart < EMAIL_CODE_DAY_MS;
+    const dailyCount = sameDay ? Number(prev.dailyCount || 0) : 0;
+    if (dailyCount >= EMAIL_CODE_DAILY_LIMIT) {
+        return { success: false, status: 429, error: '오늘 인증코드 요청 횟수를 초과했습니다. 내일 다시 시도해주세요.' };
+    }
+
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    emailSendsInFlight.add(cleanEmail);
+
+    try {
+        await sendVerificationCodeEmail(cleanEmail, code, { expiresMinutes: EMAIL_CODE_TTL_MS / 60000 });
+    } catch (err) {
+        console.error('이메일 인증코드 발송 실패:', err.message);
+        const status = err.code === 'MAIL_NOT_CONFIGURED' ? 503 : 502;
+        const error = err.code === 'MAIL_NOT_CONFIGURED'
+            ? '이메일 인증 발송 서비스가 아직 설정되지 않았습니다. 잠시 후 다시 시도해주세요.'
+            : '인증코드 이메일 발송에 실패했습니다. 잠시 후 다시 시도해주세요.';
+        return { success: false, status, code: err.code || 'MAIL_SEND_FAILED', error };
+    } finally {
+        emailSendsInFlight.delete(cleanEmail);
+    }
+
+    // 발송 중 다른 요청으로 계정이 만들어졌을 수 있으므로 최신 DB를 다시 읽어 기록합니다.
+    const freshDb = loadDB();
+    if (findAccountByEmailOrUsername(freshDb, cleanEmail)) {
+        return { success: false, status: 409, code: 'ALREADY_REGISTERED', error: '이미 가입된 이메일입니다. 로그인 탭에서 로그인해주세요.' };
+    }
+    const freshList = ensureEmailVerifications(freshDb);
+    const freshIdx = findVerificationIndex(freshList, cleanEmail);
+    const old = freshIdx >= 0 ? freshList[freshIdx] : null;
+    const savedAt = Date.now();
+    const freshSameDay = old && old.dayStart && savedAt - old.dayStart < EMAIL_CODE_DAY_MS;
+    const record = {
+        email: cleanEmail,
+        hash: hashEmailCode(freshDb, cleanEmail, code),
+        expiresAt: savedAt + EMAIL_CODE_TTL_MS,
+        sentAt: savedAt,
+        attempts: 0,
+        dayStart: freshSameDay ? old.dayStart : savedAt,
+        dailyCount: (freshSameDay ? Number(old.dailyCount || 0) : 0) + 1
+    };
+    if (freshIdx >= 0) freshList[freshIdx] = record;
+    else freshList.push(record);
+    saveDB(freshDb);
+
+    return {
+        success: true,
+        status: 200,
+        message: '인증코드를 보냈습니다. 메일함에서 10분 안에 입력해주세요.',
+        expiresInSeconds: EMAIL_CODE_TTL_MS / 1000,
+        retryAfter: EMAIL_CODE_RESEND_COOLDOWN_MS / 1000
+    };
+}
+
+function isEmailVerificationAvailable() {
+    return isMailConfigured();
+}
+
+function getEmailVerificationProvider() {
+    return getMailProvider();
+}
+
+/* --------------------------------------------------------------------------
  * 회원가입 / 로그인
  * ------------------------------------------------------------------------ */
 /**
- * 일반 회원가입 (이미 등록된 계정 + 올바른 비밀번호면 기존 프로필을 보존하여 로그인)
+ * 일반 회원가입
+ * - 신규 계정: 이메일로 발송된 6자리 인증코드 검증을 통과해야 가입됩니다.
+ * - 이미 등록된 계정 + 올바른 비밀번호: 기존 프로필을 보존하여 로그인(기존 동작 유지)
  */
-function registerUser({ email, password, name, age, gender, themes, companion } = {}) {
+function registerUser({ email, password, name, age, gender, themes, companion, emailCode } = {}) {
     const db = loadDB();
-    const cleanEmail = (typeof email === 'string' ? email : '').trim().toLowerCase();
+    const cleanEmail = normalizeEmail(email);
     const inputPw = (typeof password === 'string' ? password : '').trim();
 
     if (!cleanEmail || !inputPw) {
         return { success: false, error: '이메일과 비밀번호를 입력해주세요.' };
+    }
+    if (!isValidEmail(cleanEmail)) {
+        return { success: false, error: '올바른 이메일 주소를 입력해주세요.' };
     }
     if (inputPw.length < 4) {
         return { success: false, error: '비밀번호는 4자 이상으로 설정해주세요.' };
@@ -212,10 +401,7 @@ function registerUser({ email, password, name, age, gender, themes, companion } 
         return { success: false, error: 'admin 아이디는 관리자 전용입니다.' };
     }
 
-    const existingUser = db.users.find(u =>
-        String(u.email || '').toLowerCase() === cleanEmail ||
-        String(u.username || '').toLowerCase() === cleanEmail
-    );
+    const existingUser = findAccountByEmailOrUsername(db, cleanEmail);
 
     if (existingUser) {
         if (!existingUser.passwordHash) {
@@ -231,10 +417,18 @@ function registerUser({ email, password, name, age, gender, themes, companion } 
         return { success: true, user: toSafeUser(existingUser), token: issueToken(existingUser, db), isExisting: true, isNew: false };
     }
 
+    // 신규 가입은 이메일 인증코드 검증 필수
+    const verification = verifyEmailCode(db, cleanEmail, emailCode);
+    if (!verification.ok) {
+        return { success: false, code: 'EMAIL_CODE_REQUIRED', error: verification.error };
+    }
+
     const newUser = {
         id: createId('usr'),
         username: cleanEmail.split('@')[0] || cleanEmail,
         email: cleanEmail,
+        emailVerified: true,
+        emailVerifiedAt: getNowString(),
         passwordHash: hashPassword(inputPw),
         name: (typeof name === 'string' && name.trim() ? name.trim() : (cleanEmail.split('@')[0] || '제주 여행자')).slice(0, 40),
         age: parseInt(age, 10) || 20,
@@ -525,6 +719,9 @@ function getAdminStats() {
 
 module.exports = {
     registerUser,
+    requestEmailCode,
+    isEmailVerificationAvailable,
+    getEmailVerificationProvider,
     loginUser,
     googleAuth,
     updateUserProfile,

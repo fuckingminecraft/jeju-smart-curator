@@ -135,9 +135,18 @@ SESSION_SECRET=replace_with_a_long_random_secret
 # 관리자 초기 비밀번호 (미설정 시 admin)
 ADMIN_PASSWORD=replace_with_a_strong_admin_password
 
+# 이메일 회원가입 인증코드 발송 (Brevo 또는 Resend 중 하나만 설정)
+# Brevo: API 키 발급 + 발신자 이메일 인증 필요 (https://app.brevo.com)
+# Resend: API 키 발급 + 인증된 도메인의 발신 주소 필요 (https://resend.com)
+BREVO_API_KEY=
+RESEND_API_KEY=
+EMAIL_FROM=no-reply@your-verified-domain.com
+EMAIL_FROM_NAME=제주, 오늘
+
 PORT=3000
 ```
 > 💡 *Gemini API 키가 없어도 챗봇은 스마트 오프라인 추천 모드로 정상 동작합니다.*
+> ✉️ *이메일 인증 발송 키가 없으면 이메일 회원가입은 인증코드 발송 단계에서 안내 메시지를 표시하며, Google 간편로그인은 그대로 동작합니다.*
 
 ### 4. 실행 (Run)
 
