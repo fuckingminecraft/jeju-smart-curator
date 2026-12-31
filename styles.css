@@ -4119,6 +4119,8 @@ body, .app-layout { background: var(--bg-main); color: var(--text-main); }
 .map-wrapper {
     position: relative;
     top: auto;
+    width: 100%;
+    flex: 0 0 auto;
     height: clamp(430px, 58vh, 650px);
     min-height: 430px;
     max-height: 680px;
