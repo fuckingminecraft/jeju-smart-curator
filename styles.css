@@ -4216,3 +4216,41 @@ body.docent-mode .top-header .subtitle {
 body.docent-mode .brand-icon {
     background: #1e293b;
 }
+
+/* Restore dark surfaces for cards and metadata after the light editorial refresh. */
+body.docent-mode .badge-source,
+body.docent-mode .spot-region {
+    color: #aab7c9;
+}
+body.docent-mode .spot-category {
+    color: #dbe5f1;
+    background: #263449;
+}
+body.docent-mode .spot-type-tag.indoor {
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.16);
+}
+body.docent-mode .spot-type-tag.outdoor {
+    color: #86efac;
+    background: rgba(34, 197, 94, 0.16);
+}
+body.docent-mode .spot-type-tag.mixed {
+    color: #fcd34d;
+    background: rgba(245, 158, 11, 0.16);
+}
+body.docent-mode .spot-theme-match {
+    color: #fda4af;
+    background: rgba(244, 63, 94, 0.14);
+    border-color: rgba(244, 63, 94, 0.35);
+}
+body.docent-mode .spot-hours {
+    color: #e2c9b8;
+    background: #202b3d;
+    border: 1px solid #334155;
+}
+body.docent-mode .spot-info-link {
+    color: #93c5fd;
+}
+body.docent-mode .spot-card .spot-name {
+    color: #f8fafc;
+}
