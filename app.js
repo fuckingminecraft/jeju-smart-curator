@@ -311,6 +311,43 @@ TOURIST_SPOTS.push(
     }
 );
 
+// 장소 대표 이미지 출처: 재배포 가능한 공개 라이선스 또는 비짓제주 공식 관광 이미지.
+// 팝업에서 출처 링크를 함께 노출해 이미지 라이선스 정보를 확인할 수 있게 한다.
+const SPOT_IMAGE_CREDITS = {
+    stone_park: {
+        label: 'Wikimedia Commons · Bernard Gagnon (CC0)',
+        url: 'https://commons.wikimedia.org/wiki/File:Jeju_Stone_Park_02.jpg'
+    },
+    peace_43: {
+        label: 'Wikimedia Commons · GtDX8NNO3Efn2oF6q0s3 (CC BY-SA 4.0)',
+        url: 'https://commons.wikimedia.org/wiki/File:Jeju_4.3_Peace_Park_-_Memorial_Hall.jpg'
+    },
+    oedolgae: {
+        label: 'Wikimedia Commons · Olga Lipunova (CC BY-SA 3.0)',
+        url: 'https://commons.wikimedia.org/wiki/File:Jeju_Ollewallk5_Oedolgae.jpg'
+    },
+    sanbangsan: {
+        label: 'Wikimedia Commons · Lcarrion88 (CC BY-SA 4.0)',
+        url: 'https://commons.wikimedia.org/wiki/File:Sanbangsan.jpg'
+    },
+    geomunoreum: {
+        label: 'Wikimedia Commons · Korea.net / KOCIS (CC BY-SA 2.0)',
+        url: 'https://commons.wikimedia.org/wiki/File:KOCIS_Jeju_Island_(5983279674).jpg'
+    },
+    bonte: {
+        label: 'Wikimedia Commons · 김나롱 (CC BY-SA 4.0)',
+        url: 'https://commons.wikimedia.org/wiki/File:Bontae_Museum.png'
+    },
+    boromwat: {
+        label: '비짓제주 공식 관광 이미지',
+        url: 'https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000020050'
+    },
+    bomnal: {
+        label: '비짓제주 공식 관광 이미지',
+        url: 'https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000018337'
+    }
+};
+
 const SPOT_PREFERENCE_KEY = 'jeju_spot_preferences_v1';
 let activeWorkspaceTab = 'recommendations';
 let itinerarySpotIds = [];
@@ -1084,6 +1121,10 @@ function updateMapMarkers(spotsWithScores) {
         const marker = L.marker([spot.lat, spot.lon], { icon: customIcon });
         
         const spotImgUrl = `/api/spot-image?id=${encodeURIComponent(spot.id || '')}&name=${encodeURIComponent(spot.name)}`;
+        const imageCredit = SPOT_IMAGE_CREDITS[spot.id];
+        const imageCreditHtml = imageCredit
+            ? `<a class="popup-image-credit" href="${imageCredit.url}" target="_blank" rel="noopener">사진 출처: ${escapeHtml(imageCredit.label)}</a>`
+            : '';
         const naverNaviUrl = getNaverNaviUrl(spot);
         const naverSearchUrl = `https://search.naver.com/search.naver?query=${encodeURIComponent(spot.name + ' 제주')}`;
 
@@ -1095,6 +1136,7 @@ function updateMapMarkers(spotsWithScores) {
             <div class="popup-card">
                 <div class="popup-img-wrap">
                     <img src="${spotImgUrl}" alt="${spot.name}" class="popup-img" loading="lazy">
+                    ${imageCreditHtml}
                 </div>
                 <div class="popup-body">
                     <div style="font-size: 11px; color: ${scoreColor}; font-weight: 800;">추천 ${idx + 1}위 · 쾌적도 ${spot.comfort.total}점</div>
