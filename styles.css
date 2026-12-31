@@ -574,6 +574,28 @@ body {
     flex-wrap: wrap;
 }
 
+.btn-utility {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+
+.btn-utility:hover, .btn-utility.active {
+    background: #fff7ed;
+    border-color: #fdba74;
+    color: #c2410c;
+}
+
 .btn-location-gps {
     display: inline-flex;
     align-items: center;
@@ -982,6 +1004,33 @@ body.docent-mode #jejuMap {
     line-height: 1.45;
 }
 
+.spot-hours {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: #fffaf5;
+    color: #7c2d12;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.spot-hours span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.spot-info-link {
+    color: #2563eb;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.spot-info-link:hover { text-decoration: underline; }
+
 /* Detail Breakdown Bar */
 .spot-breakdown-bar {
     background: #f8fafc;
@@ -1197,7 +1246,101 @@ body.docent-mode #jejuMap {
     align-items: center;
     gap: 8px;
     margin-top: 6px;
+    flex-wrap: wrap;
 }
+
+.spot-save-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #64748b;
+    padding: 8px 9px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.spot-save-btn:hover, .spot-save-btn.active {
+    color: #c2410c;
+    background: #fff7ed;
+    border-color: #fdba74;
+}
+
+.spot-save-btn.visited.active {
+    color: #15803d;
+    background: #f0fdf4;
+    border-color: #86efac;
+}
+
+.itinerary-bar {
+    display: none;
+    padding: 12px 14px;
+    border: 1px solid #fed7aa;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, #fff7ed, #fffbeb);
+    color: #7c2d12;
+}
+
+.itinerary-bar.active { display: block; }
+
+.itinerary-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+}
+
+.itinerary-heading span { color: #9a3412; font-size: 11px; }
+
+.itinerary-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    list-style: none;
+    padding: 0;
+    margin: 10px 0;
+}
+
+.itinerary-list li {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #ffffff;
+    border: 1px solid #fed7aa;
+    border-radius: 7px;
+    padding: 4px 6px;
+    font-size: 11px;
+}
+
+.itinerary-order {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #ea580c;
+    color: #ffffff;
+    font-weight: 800;
+}
+
+.itinerary-name { font-weight: 700; }
+.itinerary-move, .itinerary-remove {
+    border: 0;
+    background: transparent;
+    color: #9a3412;
+    cursor: pointer;
+    padding: 1px 3px;
+    font-weight: 800;
+}
+.itinerary-remove { color: #94a3b8; font-size: 15px; }
+.itinerary-route-link { color: #2563eb; font-size: 11px; font-weight: 800; text-decoration: none; }
+.itinerary-route-link:hover { text-decoration: underline; }
 
 .btn-naver-navi {
     display: inline-flex;

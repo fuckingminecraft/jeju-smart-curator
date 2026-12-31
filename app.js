@@ -250,6 +250,107 @@ const TOURIST_SPOTS = [
     }
 ];
 
+// 추가 큐레이션 장소: 운영시간은 공식 관광·시설 안내를 기준으로 정리하고,
+// 계절·기상·전시 사정으로 바뀔 수 있는 곳은 카드에서 방문 전 확인을 안내한다.
+TOURIST_SPOTS.push(
+    {
+        id: "stone_park", name: "제주돌문화공원", region: "동부(성산/구좌)",
+        lat: 33.4496, lon: 126.6588, category: "문화/전시", type: "실내/야외",
+        target_age: [10, 30, 40, 50, 60, 70], target_gender: ["W", "M"],
+        description: "설문대할망 신화와 제주 돌문화를 함께 만나는 넓은 산책형 박물관.",
+        openHours: "09:00–18:00 (매표 17:00)", closedDays: "매주 월요일·1/1·설날·추석", officialUrl: "https://www.jeju.go.kr/jejustonepark/index.htm"
+    },
+    {
+        id: "peace_43", name: "제주4·3평화공원", region: "제주시내(북부)",
+        lat: 33.4516, lon: 126.6189, category: "문화/전시", type: "실내/야외",
+        target_age: [20, 30, 40, 50, 60, 70], target_gender: ["W", "M"],
+        description: "제주 현대사를 배우고 평화와 인권의 의미를 되새기는 기록·추모 공간.",
+        openHours: "09:00–17:30 (입장 마감 16:30)", closedDays: "매월 첫째·셋째 월요일", officialUrl: "https://jeju43peace.or.kr/"
+    },
+    {
+        id: "oedolgae", name: "외돌개", region: "남부(서귀포/중문)",
+        lat: 33.2399, lon: 126.5456, category: "자연/힐링", type: "야외",
+        target_age: [10, 20, 30, 40, 50, 60, 70], target_gender: ["W", "M"],
+        description: "서귀포 해안 절벽과 올레 7코스를 함께 즐기는 대표 해안 산책 명소.",
+        openHours: "상시 개방", closedDays: "연중무휴", officialUrl: "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000018409"
+    },
+    {
+        id: "sanbangsan", name: "산방산", region: "남부(서귀포/중문)",
+        lat: 33.2416, lon: 126.3133, category: "자연/힐링", type: "야외",
+        target_age: [20, 30, 40, 50, 60], target_gender: ["W", "M"],
+        description: "산방굴사 산책로와 용머리해안을 묶어 보기 좋은 서남부 랜드마크.",
+        openHours: "09:00–18:00 (계절·일몰에 따라 변동)", closedDays: "연중무휴", officialUrl: "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000500285"
+    },
+    {
+        id: "geomunoreum", name: "거문오름", region: "동부(성산/구좌)",
+        lat: 33.4560, lon: 126.7202, category: "자연/힐링", type: "야외",
+        target_age: [30, 40, 50, 60, 70], target_gender: ["W", "M"],
+        description: "세계자연유산 화산체를 예약 탐방으로 만나는 숲길·지질 명소.",
+        openHours: "09:00–13:00 (탐방 예약)", closedDays: "매주 화요일", officialUrl: "https://www.jeju.go.kr/wnhcenter/black/black.htm"
+    },
+    {
+        id: "boromwat", name: "보롬왓", region: "동부(성산/구좌)",
+        lat: 33.4129, lon: 126.7526, category: "자연/힐링", type: "야외",
+        target_age: [10, 20, 30, 40, 50, 60], target_gender: ["W", "M"],
+        description: "계절 꽃밭과 농장 풍경, 카페를 함께 즐기는 표선의 힐링 스팟.",
+        openHours: "09:00–18:00 (카페 10:00–19:30)", closedDays: "연중무휴", officialUrl: "https://www.visitjeju.net/kr/detail/view?contentsid=CNTS_000000000020050"
+    },
+    {
+        id: "bonte", name: "본태박물관", region: "남부(서귀포/중문)",
+        lat: 33.3039, lon: 126.3925, category: "문화/전시", type: "실내",
+        target_age: [20, 30, 40, 50, 60, 70], target_gender: ["W", "M"],
+        description: "안도 다다오 건축과 전통공예·현대미술을 함께 감상하는 실내 명소.",
+        openHours: "10:00–18:00 (입장 마감 17:00)", closedDays: "연중무휴", officialUrl: "https://www.bontemuseum.com/visitor-information"
+    },
+    {
+        id: "bomnal", name: "카페 봄날", region: "서부(애월/한림)",
+        lat: 33.4625, lon: 126.3096, category: "카페/맛집", type: "실내/야외",
+        target_age: [20, 30, 40], target_gender: ["W", "M"],
+        description: "한담해변 산책과 오션뷰 휴식을 함께 즐기기 좋은 애월 카페.",
+        openHours: "09:00–21:30", closedDays: "공식 안내 변동 확인", officialUrl: "https://www.visitjeju.net/kr/detail/view?contentsid=CONT_000000000018337"
+    }
+);
+
+const SPOT_PREFERENCE_KEY = 'jeju_spot_preferences_v1';
+let showOnlySavedSpots = false;
+let itinerarySpotIds = [];
+
+function loadSpotPreferences() {
+    return safeParseJson(localStorage.getItem(SPOT_PREFERENCE_KEY), {}) || {};
+}
+
+function saveSpotPreferences(preferences) {
+    localStorage.setItem(SPOT_PREFERENCE_KEY, JSON.stringify(preferences));
+}
+
+function getSpotPreference(spotId) {
+    const preferences = loadSpotPreferences();
+    return preferences[spotId] || { favorite: false, visited: false };
+}
+
+function updateSpotPreference(spotId, field) {
+    const preferences = loadSpotPreferences();
+    const current = preferences[spotId] || { favorite: false, visited: false };
+    preferences[spotId] = { ...current, [field]: !current[field] };
+    saveSpotPreferences(preferences);
+}
+
+function toggleItinerarySpot(spotId) {
+    if (itinerarySpotIds.includes(spotId)) {
+        itinerarySpotIds = itinerarySpotIds.filter(id => id !== spotId);
+    } else if (itinerarySpotIds.length < 8) {
+        itinerarySpotIds.push(spotId);
+    } else {
+        alert('코스에는 최대 8곳까지 담을 수 있습니다.');
+    }
+    localStorage.setItem('jeju_itinerary_v1', JSON.stringify(itinerarySpotIds));
+}
+
+function loadItinerary() {
+    itinerarySpotIds = safeParseJson(localStorage.getItem('jeju_itinerary_v1'), []) || [];
+    if (!Array.isArray(itinerarySpotIds)) itinerarySpotIds = [];
+}
+
 // -----------------------------------------------------------------------------
 // 2. 실시간 데이터 수집 및 상태 관리
 // -----------------------------------------------------------------------------
@@ -686,6 +787,64 @@ function getNaverNaviUrl(spot) {
     return `https://map.naver.com/p/directions/${sLng},${sLat},${encodeURIComponent(sName)}/${eLng},${eLat},${encodeURIComponent(eName)}/-/car`;
 }
 
+function moveItinerarySpot(spotId, direction) {
+    const index = itinerarySpotIds.indexOf(spotId);
+    const nextIndex = index + direction;
+    if (index < 0 || nextIndex < 0 || nextIndex >= itinerarySpotIds.length) return;
+    [itinerarySpotIds[index], itinerarySpotIds[nextIndex]] = [itinerarySpotIds[nextIndex], itinerarySpotIds[index]];
+    localStorage.setItem('jeju_itinerary_v1', JSON.stringify(itinerarySpotIds));
+    renderItineraryBar();
+}
+
+function renderItineraryBar() {
+    const bar = document.getElementById('itineraryBar');
+    const count = document.getElementById('itineraryCount');
+    if (count) count.textContent = itinerarySpotIds.length;
+    if (!bar) return;
+
+    const spots = itinerarySpotIds
+        .map(id => TOURIST_SPOTS.find(spot => spot.id === id))
+        .filter(Boolean);
+    if (spots.length === 0) {
+        bar.classList.remove('active');
+        bar.innerHTML = '';
+        return;
+    }
+
+    bar.classList.add('active');
+    bar.innerHTML = `
+        <div class="itinerary-heading">
+            <strong><i class="fa-solid fa-route"></i> 나의 제주 코스</strong>
+            <span>${spots.length}/8곳 · 카드의 ‘코스’ 버튼으로 추가</span>
+        </div>
+        <ol class="itinerary-list">
+            ${spots.map((spot, index) => `
+                <li>
+                    <span class="itinerary-order">${index + 1}</span>
+                    <span class="itinerary-name">${escapeHtml(spot.name)}</span>
+                    <button type="button" class="itinerary-move" data-itinerary-move="${spot.id}" data-direction="-1" aria-label="${escapeHtml(spot.name)} 위로">↑</button>
+                    <button type="button" class="itinerary-move" data-itinerary-move="${spot.id}" data-direction="1" aria-label="${escapeHtml(spot.name)} 아래로">↓</button>
+                    <button type="button" class="itinerary-remove" data-itinerary-remove="${spot.id}" aria-label="${escapeHtml(spot.name)} 코스에서 제거">×</button>
+                </li>
+            `).join('')}
+        </ol>
+        <a class="itinerary-route-link" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(spots.map(spot => spot.name).join(' → '))}">
+            <i class="fa-solid fa-map-location-dot"></i> 네이버 지도에서 코스 열기
+        </a>
+    `;
+
+    bar.querySelectorAll('[data-itinerary-move]').forEach(button => {
+        button.addEventListener('click', () => moveItinerarySpot(button.dataset.itineraryMove, Number(button.dataset.direction)));
+    });
+    bar.querySelectorAll('[data-itinerary-remove]').forEach(button => {
+        button.addEventListener('click', () => {
+            toggleItinerarySpot(button.dataset.itineraryRemove);
+            renderItineraryBar();
+            renderDashboard();
+        });
+    });
+}
+
 function updateMapMarkers(spotsWithScores) {
     if (!markersLayer) return;
     markersLayer.clearLayers();
@@ -928,6 +1087,13 @@ function renderDashboard() {
         return { ...spot, comfort };
     });
 
+    if (showOnlySavedSpots) {
+        evaluatedSpots = evaluatedSpots.filter(spot => {
+            const preference = getSpotPreference(spot.id);
+            return preference.favorite || preference.visited || itinerarySpotIds.includes(spot.id);
+        });
+    }
+
     // 테마 필터 (선택된 테마가 없으면 전체 표시, 있으면 해당 카테고리만 포함)
     if (selectedThemes.length > 0) {
         evaluatedSpots = evaluatedSpots.filter(spot => selectedThemes.includes(spot.category));
@@ -998,6 +1164,13 @@ function renderDashboard() {
 
             const naverNaviUrl = getNaverNaviUrl(spot);
             const naverSearchUrl = `https://search.naver.com/search.naver?query=${encodeURIComponent(spot.name + ' 제주')}`;
+            const preference = getSpotPreference(spot.id);
+            const isInItinerary = itinerarySpotIds.includes(spot.id);
+            const openHours = spot.openHours || '운영시간은 방문 전 확인';
+            const closedDays = spot.closedDays || '휴무 정보는 방문 전 확인';
+            const officialLink = spot.officialUrl
+                ? `<a href="${spot.officialUrl}" target="_blank" rel="noopener" class="spot-info-link" onclick="event.stopPropagation();">공식 안내</a>`
+                : '';
 
             card.innerHTML = `
                 <div class="spot-card-top">
@@ -1019,6 +1192,11 @@ function renderDashboard() {
                     </div>
                 </div>
                 <p class="spot-desc">${spot.description}</p>
+                <div class="spot-hours">
+                    <span><i class="fa-regular fa-clock"></i> ${openHours}</span>
+                    <span><i class="fa-regular fa-calendar-xmark"></i> ${closedDays}</span>
+                    ${officialLink}
+                </div>
                 <div class="spot-breakdown-bar">
                     <div class="breakdown-item">
                         <span>날씨적합</span> <b>${spot.comfort.wScore}점</b>
@@ -1044,6 +1222,15 @@ function renderDashboard() {
                         <span class="naver-n-badge">N</span>
                         <span>상세정보</span>
                     </a>
+                    <button type="button" class="spot-save-btn ${preference.favorite ? 'active' : ''}" data-spot-action="favorite" title="즐겨찾기">
+                        <i class="fa-${preference.favorite ? 'solid' : 'regular'} fa-heart"></i> ${preference.favorite ? '저장됨' : '즐겨찾기'}
+                    </button>
+                    <button type="button" class="spot-save-btn ${isInItinerary ? 'active' : ''}" data-spot-action="itinerary" title="여행 코스에 추가">
+                        <i class="fa-solid fa-route"></i> ${isInItinerary ? '코스에 담김' : '코스'}
+                    </button>
+                    <button type="button" class="spot-save-btn ${preference.visited ? 'active visited' : ''}" data-spot-action="visited" title="방문 기록">
+                        <i class="fa-solid fa-check"></i> ${preference.visited ? '방문함' : '방문 기록'}
+                    </button>
                 </div>
             `;
 
@@ -1063,12 +1250,24 @@ function renderDashboard() {
                 }
             });
 
+            card.querySelectorAll('[data-spot-action]').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    event.stopPropagation();
+                    const action = button.dataset.spotAction;
+                    if (action === 'favorite' || action === 'visited') updateSpotPreference(spot.id, action);
+                    if (action === 'itinerary') toggleItinerarySpot(spot.id);
+                    renderItineraryBar();
+                    renderDashboard();
+                });
+            });
+
             spotsContainer.appendChild(card);
         });
     }
 
     // 지도 마커 동기화
     updateMapMarkers(evaluatedSpots);
+    renderItineraryBar();
 }
 
 // -----------------------------------------------------------------------------
@@ -1116,6 +1315,23 @@ function saveSidebarPreferencesToCurrentUser() {
 }
 
 function setupEventListeners() {
+    loadItinerary();
+    document.getElementById('btnSavedSpots')?.addEventListener('click', (event) => {
+        showOnlySavedSpots = !showOnlySavedSpots;
+        event.currentTarget.classList.toggle('active', showOnlySavedSpots);
+        event.currentTarget.innerHTML = showOnlySavedSpots
+            ? '<i class="fa-solid fa-list"></i> 전체 보기'
+            : '<i class="fa-regular fa-heart"></i> 내 목록';
+        renderDashboard();
+    });
+    document.getElementById('btnClearItinerary')?.addEventListener('click', () => {
+        if (itinerarySpotIds.length === 0) return;
+        itinerarySpotIds = [];
+        localStorage.setItem('jeju_itinerary_v1', JSON.stringify(itinerarySpotIds));
+        renderItineraryBar();
+        renderDashboard();
+    });
+
     // 여행자 프로필 변경 즉시 영구 저장 및 큐레이션 실시간 반영
     document.getElementById('userAge').addEventListener('change', () => {
         saveSidebarPreferencesToCurrentUser();
