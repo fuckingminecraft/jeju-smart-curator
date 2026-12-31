@@ -77,6 +77,7 @@ const PUBLIC_STATIC_FILES = new Set([
     '/index.html',
     '/app.js',
     '/styles.css',
+    '/redesign.css',
     '/project_overview.html'
 ]);
 const PUBLIC_STATIC_DIRS = ['/images/', '/animation/'];
