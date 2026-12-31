@@ -314,6 +314,11 @@ TOURIST_SPOTS.push(
 const SPOT_PREFERENCE_KEY = 'jeju_spot_preferences_v1';
 let activeWorkspaceTab = 'recommendations';
 let itinerarySpotIds = [];
+let roadRoute = null;
+let roadRouteKey = '';
+let roadRouteStatus = 'idle';
+let roadRouteAbortController = null;
+let roadRouteRequestId = 0;
 
 function loadSpotPreferences() {
     return safeParseJson(localStorage.getItem(SPOT_PREFERENCE_KEY), {}) || {};
@@ -686,7 +691,7 @@ function updateUserLocation(lat, lon, name = "내 현재 위치", isRealGps = tr
     renderUserLocationOnMap();
     renderDashboard();
     if (itinerarySpotIds.length > 0) {
-        renderItineraryRoute({ fit: activeWorkspaceTab === 'itinerary' });
+        requestRoadRoute({ fit: activeWorkspaceTab === 'itinerary' });
     }
 }
 
@@ -802,7 +807,7 @@ function moveItinerarySpot(spotId, direction) {
     [itinerarySpotIds[index], itinerarySpotIds[nextIndex]] = [itinerarySpotIds[nextIndex], itinerarySpotIds[index]];
     localStorage.setItem('jeju_itinerary_v1', JSON.stringify(itinerarySpotIds));
     renderItineraryBar();
-    renderItineraryRoute({ fit: true });
+    requestRoadRoute({ fit: true });
 }
 
 function renderItineraryBar() {
@@ -828,11 +833,15 @@ function renderItineraryBar() {
     }
 
     bar.classList.add('active');
-    const metrics = calculateItineraryMetrics(spots);
+    const routeIsCurrent = roadRouteKey === getItineraryRouteKey(spots) && (roadRouteStatus === 'ready' || roadRouteStatus === 'fallback');
+    const metrics = roadRouteStatus === 'ready' && roadRoute ? roadRoute : calculateItineraryMetrics(spots);
+    const routeSummary = roadRouteStatus === 'loading' || !routeIsCurrent
+        ? '도로 경로 계산 중…'
+        : `${metrics.totalKm.toFixed(1)}km · 이동 약 ${formatDuration(metrics.totalMinutes)}${roadRouteStatus === 'fallback' ? ' · 대략치' : ''}`;
     bar.innerHTML = `
         <div class="itinerary-heading">
             <strong><i class="fa-solid fa-route"></i> 나의 제주 코스</strong>
-            <span>${spots.length}/8곳 · 약 ${metrics.totalKm.toFixed(1)}km · 이동 약 ${formatDuration(metrics.totalMinutes)}</span>
+            <span>${spots.length}/8곳 · ${routeSummary}</span>
         </div>
         <ol class="itinerary-list">
             ${spots.map((spot, index) => `
@@ -845,7 +854,7 @@ function renderItineraryBar() {
                 </li>
             `).join('')}
         </ol>
-        <div class="itinerary-note">현재 위치에서 1번 장소부터 계산한 대략치이며, 실제 도로·교통 상황에 따라 달라집니다.</div>
+        <div class="itinerary-note">${roadRouteStatus === 'ready' && routeIsCurrent ? 'OpenStreetMap 도로망 기준 최적 주행 경로입니다.' : '도로 경로를 불러오는 중이며, 실패 시 직선거리 기반 대략치로 표시합니다.'} 실제 교통 상황에 따라 달라질 수 있습니다.</div>
         <button type="button" class="itinerary-clear-btn" id="btnClearItineraryInPanel"><i class="fa-solid fa-trash-can"></i> 코스 비우기</button>
         <a class="itinerary-route-link" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(spots.map(spot => spot.name).join(' → '))}">
             <i class="fa-solid fa-map-location-dot"></i> 네이버 지도에서 코스 열기
@@ -860,6 +869,7 @@ function renderItineraryBar() {
             toggleItinerarySpot(button.dataset.itineraryRemove);
             renderItineraryBar();
             renderDashboard();
+            requestRoadRoute({ fit: true });
         });
     });
     bar.querySelector('#btnClearItineraryInPanel')?.addEventListener('click', () => {
@@ -868,6 +878,7 @@ function renderItineraryBar() {
         renderItineraryBar();
         renderItineraryRoute();
         renderDashboard();
+        requestRoadRoute({ fit: true });
     });
 }
 
@@ -905,6 +916,86 @@ function calculateItineraryMetrics(spots) {
     return { totalKm, totalMinutes, legs };
 }
 
+function getItineraryRouteKey(spots) {
+    const originKey = `${userCurrentLocation.lat.toFixed(5)},${userCurrentLocation.lon.toFixed(5)}`;
+    return `${originKey}|${spots.map(spot => spot.id).join(',')}`;
+}
+
+function getCurrentItinerarySpots() {
+    return itinerarySpotIds
+        .map(id => TOURIST_SPOTS.find(spot => spot.id === id))
+        .filter(Boolean);
+}
+
+async function requestRoadRoute({ fit = false } = {}) {
+    const spots = getCurrentItinerarySpots();
+    if (spots.length === 0) {
+        if (roadRouteAbortController) roadRouteAbortController.abort();
+        roadRoute = null;
+        roadRouteKey = '';
+        roadRouteStatus = 'idle';
+        renderItineraryBar();
+        renderItineraryRoute();
+        return;
+    }
+
+    const requestKey = getItineraryRouteKey(spots);
+    if (roadRouteStatus === 'loading' && roadRouteKey === requestKey) return;
+    if (roadRoute && roadRouteKey === requestKey && roadRouteStatus === 'ready') {
+        renderItineraryRoute({ fit });
+        return;
+    }
+
+    if (roadRouteAbortController) roadRouteAbortController.abort();
+    const controller = new AbortController();
+    roadRouteAbortController = controller;
+    const requestId = ++roadRouteRequestId;
+    roadRouteKey = requestKey;
+    roadRouteStatus = 'loading';
+    roadRoute = null;
+    renderItineraryBar();
+    renderItineraryRoute({ fit });
+
+    const coordinates = [userCurrentLocation, ...spots]
+        .map(point => `${point.lon},${point.lat}`)
+        .join(';');
+    const url = `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false`;
+    const timeoutId = setTimeout(() => controller.abort(), 9000);
+
+    try {
+        const response = await fetch(url, { signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok || data.code !== 'Ok' || !data.routes?.[0]) throw new Error(data.code || 'road route unavailable');
+        if (requestId !== roadRouteRequestId) return;
+
+        const route = data.routes[0];
+        const legs = (route.legs || []).map((leg, index) => ({
+            index: index + 1,
+            spot: spots[index],
+            distanceKm: Number(leg.distance || 0) / 1000,
+            minutes: Math.max(1, Math.round(Number(leg.duration || 0) / 60))
+        }));
+        roadRoute = {
+            key: requestKey,
+            totalKm: Number(route.distance || 0) / 1000,
+            totalMinutes: Math.max(1, Math.round(Number(route.duration || 0) / 60)),
+            legs,
+            geometry: route.geometry?.coordinates || []
+        };
+        roadRouteStatus = 'ready';
+        renderItineraryBar();
+        renderItineraryRoute({ fit });
+    } catch (error) {
+        if (requestId !== roadRouteRequestId || error.name === 'AbortError') return;
+        console.warn('도로 경로 API를 사용할 수 없어 대략 거리로 대체합니다:', error.message);
+        roadRouteStatus = 'fallback';
+        renderItineraryBar();
+        renderItineraryRoute({ fit });
+    } finally {
+        clearTimeout(timeoutId);
+    }
+}
+
 function renderItineraryRoute({ fit = false } = {}) {
     if (!map) return;
     if (itineraryRouteLayer) {
@@ -916,10 +1007,14 @@ function renderItineraryRoute({ fit = false } = {}) {
         .filter(Boolean);
     if (spots.length === 0) return;
 
-    const metrics = calculateItineraryMetrics(spots);
-    const points = [[userCurrentLocation.lat, userCurrentLocation.lon], ...spots.map(spot => [spot.lat, spot.lon])];
+    const routeIsCurrent = roadRoute && roadRouteKey === getItineraryRouteKey(spots) && roadRouteStatus === 'ready';
+    const metrics = routeIsCurrent ? roadRoute : calculateItineraryMetrics(spots);
+    const waypointPoints = [[userCurrentLocation.lat, userCurrentLocation.lon], ...spots.map(spot => [spot.lat, spot.lon])];
+    const roadPoints = routeIsCurrent && roadRoute.geometry.length > 1
+        ? roadRoute.geometry.map(([lon, lat]) => [lat, lon])
+        : waypointPoints;
     itineraryRouteLayer = L.layerGroup().addTo(map);
-    L.polyline(points, {
+    L.polyline(roadPoints, {
         color: '#ea580c',
         weight: 4,
         opacity: 0.85,
@@ -944,7 +1039,7 @@ function renderItineraryRoute({ fit = false } = {}) {
     });
 
     if (fit) {
-        map.fitBounds(L.latLngBounds(points), { padding: [30, 30], maxZoom: 13 });
+        map.fitBounds(L.latLngBounds(roadPoints), { padding: [30, 30], maxZoom: 13 });
     }
 }
 
@@ -967,7 +1062,7 @@ function setWorkspaceTab(tabName) {
     activeWorkspaceTab = tabName;
     renderWorkspaceTabs();
     renderDashboard();
-    if (tabName === 'itinerary') renderItineraryRoute({ fit: true });
+    if (tabName === 'itinerary') requestRoadRoute({ fit: true });
 }
 
 function updateMapMarkers(spotsWithScores) {
@@ -1386,7 +1481,7 @@ function renderDashboard() {
                     if (action === 'itinerary') toggleItinerarySpot(spot.id);
                     renderItineraryBar();
                     renderDashboard();
-                    if (action === 'itinerary') renderItineraryRoute({ fit: true });
+                    if (action === 'itinerary') requestRoadRoute({ fit: true });
                 });
             });
 
@@ -2799,6 +2894,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupAuthAndAdmin();
     await initGoogleIdentity();
     await updateRealtimeData();
+    if (itinerarySpotIds.length > 0) requestRoadRoute({ fit: activeWorkspaceTab === 'itinerary' });
 
     // 저장된 로그인 세션이 서버에서 아직 유효한지 확인 (서버 재시작/토큰 만료 대비)
     if (currentUser && !(currentUser.isGuest || currentUser.role === 'guest')) {
