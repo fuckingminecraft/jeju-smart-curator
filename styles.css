@@ -820,6 +820,34 @@ body.docent-mode #jejuMap {
     border-radius: 20px;
 }
 
+.workspace-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.workspace-tab {
+    flex: 1;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #64748b;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.workspace-tab:hover, .workspace-tab.active {
+    background: #ffffff;
+    color: #c2410c;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+
 .spots-container {
     display: flex;
     flex-direction: column;
@@ -1339,8 +1367,35 @@ body.docent-mode #jejuMap {
     font-weight: 800;
 }
 .itinerary-remove { color: #94a3b8; font-size: 15px; }
+.itinerary-note { color: #9a3412; font-size: 10.5px; margin-bottom: 8px; }
+.itinerary-clear-btn {
+    border: 0;
+    background: transparent;
+    color: #9a3412;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 0;
+    margin-right: 12px;
+}
 .itinerary-route-link { color: #2563eb; font-size: 11px; font-weight: 800; text-decoration: none; }
 .itinerary-route-link:hover { text-decoration: underline; }
+
+.itinerary-route-marker-wrap { background: transparent; border: 0; }
+.itinerary-route-marker {
+    display: inline-flex;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #ea580c;
+    color: #ffffff;
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(124, 45, 18, 0.45);
+    font-size: 12px;
+    font-weight: 900;
+}
 
 .btn-naver-navi {
     display: inline-flex;

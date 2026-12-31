@@ -312,7 +312,7 @@ TOURIST_SPOTS.push(
 );
 
 const SPOT_PREFERENCE_KEY = 'jeju_spot_preferences_v1';
-let showOnlySavedSpots = false;
+let activeWorkspaceTab = 'recommendations';
 let itinerarySpotIds = [];
 
 function loadSpotPreferences() {
@@ -613,6 +613,7 @@ function calculateComfort(spot, weatherInfo, trafficData, congestionData, userAg
 // -----------------------------------------------------------------------------
 let map = null;
 let markersLayer = null;
+let itineraryRouteLayer = null;
 
 // 현위치 상태 관리 (기본값: 제주국제공항)
 let userCurrentLocation = {
@@ -684,6 +685,9 @@ function updateUserLocation(lat, lon, name = "내 현재 위치", isRealGps = tr
 
     renderUserLocationOnMap();
     renderDashboard();
+    if (itinerarySpotIds.length > 0) {
+        renderItineraryRoute({ fit: activeWorkspaceTab === 'itinerary' });
+    }
 }
 
 /**
@@ -743,7 +747,9 @@ function requestCurrentLocation() {
     }
 
     const labelEl = document.getElementById('locLabelText');
+    const buttonEl = document.getElementById('btnGetMyLoc');
     if (labelEl) labelEl.textContent = 'GPS 탐색 중...';
+    if (buttonEl) buttonEl.disabled = true;
 
     navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -763,13 +769,15 @@ function requestCurrentLocation() {
                 updateUserLocation(lat, lon, `내 위치 (${lat.toFixed(2)}, ${lon.toFixed(2)})`, true);
                 alert(`📍 현재 위치(${lat.toFixed(2)}, ${lon.toFixed(2)})가 확인되었습니다. 제주도 내 관광지와의 거리가 실시간으로 계산됩니다.`);
             }
+            if (buttonEl) buttonEl.disabled = false;
         },
         (error) => {
             console.warn('Geolocation 오류:', error.message);
             if (labelEl) labelEl.textContent = '제주공항 (기본 위치)';
+            if (buttonEl) buttonEl.disabled = false;
             alert('위치 정보 권한이 허용되지 않아 기본 위치(제주국제공항)를 기준으로 거리를 계산합니다.');
         },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
 }
 
@@ -794,13 +802,21 @@ function moveItinerarySpot(spotId, direction) {
     [itinerarySpotIds[index], itinerarySpotIds[nextIndex]] = [itinerarySpotIds[nextIndex], itinerarySpotIds[index]];
     localStorage.setItem('jeju_itinerary_v1', JSON.stringify(itinerarySpotIds));
     renderItineraryBar();
+    renderItineraryRoute({ fit: true });
 }
 
 function renderItineraryBar() {
     const bar = document.getElementById('itineraryBar');
     const count = document.getElementById('itineraryCount');
+    const tabCount = document.getElementById('itineraryTabCount');
     if (count) count.textContent = itinerarySpotIds.length;
+    if (tabCount) tabCount.textContent = itinerarySpotIds.length;
     if (!bar) return;
+    if (activeWorkspaceTab !== 'itinerary') {
+        bar.classList.remove('active');
+        bar.innerHTML = '';
+        return;
+    }
 
     const spots = itinerarySpotIds
         .map(id => TOURIST_SPOTS.find(spot => spot.id === id))
@@ -812,10 +828,11 @@ function renderItineraryBar() {
     }
 
     bar.classList.add('active');
+    const metrics = calculateItineraryMetrics(spots);
     bar.innerHTML = `
         <div class="itinerary-heading">
             <strong><i class="fa-solid fa-route"></i> 나의 제주 코스</strong>
-            <span>${spots.length}/8곳 · 카드의 ‘코스’ 버튼으로 추가</span>
+            <span>${spots.length}/8곳 · 약 ${metrics.totalKm.toFixed(1)}km · 이동 약 ${formatDuration(metrics.totalMinutes)}</span>
         </div>
         <ol class="itinerary-list">
             ${spots.map((spot, index) => `
@@ -828,6 +845,8 @@ function renderItineraryBar() {
                 </li>
             `).join('')}
         </ol>
+        <div class="itinerary-note">현재 위치에서 1번 장소부터 계산한 대략치이며, 실제 도로·교통 상황에 따라 달라집니다.</div>
+        <button type="button" class="itinerary-clear-btn" id="btnClearItineraryInPanel"><i class="fa-solid fa-trash-can"></i> 코스 비우기</button>
         <a class="itinerary-route-link" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(spots.map(spot => spot.name).join(' → '))}">
             <i class="fa-solid fa-map-location-dot"></i> 네이버 지도에서 코스 열기
         </a>
@@ -843,6 +862,112 @@ function renderItineraryBar() {
             renderDashboard();
         });
     });
+    bar.querySelector('#btnClearItineraryInPanel')?.addEventListener('click', () => {
+        itinerarySpotIds = [];
+        localStorage.setItem('jeju_itinerary_v1', JSON.stringify(itinerarySpotIds));
+        renderItineraryBar();
+        renderItineraryRoute();
+        renderDashboard();
+    });
+}
+
+function haversineDistanceKm(from, to) {
+    const earthRadiusKm = 6371;
+    const latDelta = (to.lat - from.lat) * Math.PI / 180;
+    const lonDelta = (to.lon - from.lon) * Math.PI / 180;
+    const lat1 = from.lat * Math.PI / 180;
+    const lat2 = to.lat * Math.PI / 180;
+    const a = Math.sin(latDelta / 2) ** 2 + Math.sin(lonDelta / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
+    return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDuration(minutes) {
+    const rounded = Math.max(0, Math.round(minutes));
+    if (rounded < 60) return `${rounded}분`;
+    const hours = Math.floor(rounded / 60);
+    const rest = rounded % 60;
+    return rest ? `${hours}시간 ${rest}분` : `${hours}시간`;
+}
+
+function calculateItineraryMetrics(spots) {
+    let previous = { lat: userCurrentLocation.lat, lon: userCurrentLocation.lon };
+    let totalKm = 0;
+    let totalMinutes = 0;
+    const legs = spots.map((spot, index) => {
+        const distanceKm = haversineDistanceKm(previous, spot);
+        // 직선거리보다 실제 도로가 긴 점을 반영한 대략적인 제주 렌터카 기준치.
+        const minutes = Math.max(5, Math.ceil((distanceKm * 1.35 / 35) * 60));
+        totalKm += distanceKm;
+        totalMinutes += minutes;
+        previous = spot;
+        return { index: index + 1, spot, distanceKm, minutes };
+    });
+    return { totalKm, totalMinutes, legs };
+}
+
+function renderItineraryRoute({ fit = false } = {}) {
+    if (!map) return;
+    if (itineraryRouteLayer) {
+        map.removeLayer(itineraryRouteLayer);
+        itineraryRouteLayer = null;
+    }
+    const spots = itinerarySpotIds
+        .map(id => TOURIST_SPOTS.find(spot => spot.id === id))
+        .filter(Boolean);
+    if (spots.length === 0) return;
+
+    const metrics = calculateItineraryMetrics(spots);
+    const points = [[userCurrentLocation.lat, userCurrentLocation.lon], ...spots.map(spot => [spot.lat, spot.lon])];
+    itineraryRouteLayer = L.layerGroup().addTo(map);
+    L.polyline(points, {
+        color: '#ea580c',
+        weight: 4,
+        opacity: 0.85,
+        dashArray: '10 8'
+    }).addTo(itineraryRouteLayer);
+
+    metrics.legs.forEach(leg => {
+        const icon = L.divIcon({
+            className: 'itinerary-route-marker-wrap',
+            html: `<span class="itinerary-route-marker">${leg.index}</span>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+            popupAnchor: [0, -15]
+        });
+        const marker = L.marker([leg.spot.lat, leg.spot.lon], { icon, zIndexOffset: 1200 }).addTo(itineraryRouteLayer);
+        marker.bindPopup(`
+            <div class="popup-card">
+                <strong>${leg.index}. ${escapeHtml(leg.spot.name)}</strong>
+                <div class="popup-dist"><i class="fa-solid fa-car" style="color:#ea580c;"></i> 이전 지점에서 약 ${leg.distanceKm.toFixed(1)}km · ${formatDuration(leg.minutes)}</div>
+            </div>
+        `);
+    });
+
+    if (fit) {
+        map.fitBounds(L.latLngBounds(points), { padding: [30, 30], maxZoom: 13 });
+    }
+}
+
+function renderWorkspaceTabs() {
+    const tabs = {
+        recommendations: document.getElementById('tabRecommendations'),
+        saved: document.getElementById('tabSaved'),
+        itinerary: document.getElementById('tabItinerary')
+    };
+    Object.entries(tabs).forEach(([name, button]) => {
+        if (!button) return;
+        const active = name === activeWorkspaceTab;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+}
+
+function setWorkspaceTab(tabName) {
+    if (!['recommendations', 'saved', 'itinerary'].includes(tabName)) return;
+    activeWorkspaceTab = tabName;
+    renderWorkspaceTabs();
+    renderDashboard();
+    if (tabName === 'itinerary') renderItineraryRoute({ fit: true });
 }
 
 function updateMapMarkers(spotsWithScores) {
@@ -1087,11 +1212,14 @@ function renderDashboard() {
         return { ...spot, comfort };
     });
 
-    if (showOnlySavedSpots) {
+    if (activeWorkspaceTab === 'saved') {
         evaluatedSpots = evaluatedSpots.filter(spot => {
             const preference = getSpotPreference(spot.id);
-            return preference.favorite || preference.visited || itinerarySpotIds.includes(spot.id);
+            return preference.favorite || preference.visited;
         });
+    }
+    if (activeWorkspaceTab === 'itinerary') {
+        evaluatedSpots = evaluatedSpots.filter(spot => itinerarySpotIds.includes(spot.id));
     }
 
     // 테마 필터 (선택된 테마가 없으면 전체 표시, 있으면 해당 카테고리만 포함)
@@ -1258,6 +1386,7 @@ function renderDashboard() {
                     if (action === 'itinerary') toggleItinerarySpot(spot.id);
                     renderItineraryBar();
                     renderDashboard();
+                    if (action === 'itinerary') renderItineraryRoute({ fit: true });
                 });
             });
 
@@ -1267,6 +1396,8 @@ function renderDashboard() {
 
     // 지도 마커 동기화
     updateMapMarkers(evaluatedSpots);
+    renderWorkspaceTabs();
+    renderItineraryRoute();
     renderItineraryBar();
 }
 
@@ -1316,21 +1447,12 @@ function saveSidebarPreferencesToCurrentUser() {
 
 function setupEventListeners() {
     loadItinerary();
-    document.getElementById('btnSavedSpots')?.addEventListener('click', (event) => {
-        showOnlySavedSpots = !showOnlySavedSpots;
-        event.currentTarget.classList.toggle('active', showOnlySavedSpots);
-        event.currentTarget.innerHTML = showOnlySavedSpots
-            ? '<i class="fa-solid fa-list"></i> 전체 보기'
-            : '<i class="fa-regular fa-heart"></i> 내 목록';
-        renderDashboard();
-    });
-    document.getElementById('btnClearItinerary')?.addEventListener('click', () => {
-        if (itinerarySpotIds.length === 0) return;
-        itinerarySpotIds = [];
-        localStorage.setItem('jeju_itinerary_v1', JSON.stringify(itinerarySpotIds));
-        renderItineraryBar();
-        renderDashboard();
-    });
+    document.getElementById('btnSavedSpots')?.addEventListener('click', () => setWorkspaceTab('saved'));
+    document.getElementById('btnClearItinerary')?.addEventListener('click', () => setWorkspaceTab('itinerary'));
+    document.getElementById('tabRecommendations')?.addEventListener('click', () => setWorkspaceTab('recommendations'));
+    document.getElementById('tabSaved')?.addEventListener('click', () => setWorkspaceTab('saved'));
+    document.getElementById('tabItinerary')?.addEventListener('click', () => setWorkspaceTab('itinerary'));
+    renderWorkspaceTabs();
 
     // 여행자 프로필 변경 즉시 영구 저장 및 큐레이션 실시간 반영
     document.getElementById('userAge').addEventListener('change', () => {

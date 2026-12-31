@@ -214,11 +214,11 @@
                         <option value="distance">📍 현위치 가까운순 (거리순)</option>
                         <option value="name">관광지명 가나다순</option>
                     </select>
-                    <button id="btnSavedSpots" class="btn-utility" type="button" title="즐겨찾기와 방문 기록만 보기">
-                        <i class="fa-regular fa-heart"></i> 내 목록
+                    <button id="btnSavedSpots" class="btn-utility" type="button" title="즐겨찾기·방문 기록 탭 열기">
+                        <i class="fa-regular fa-heart"></i> 저장 탭
                     </button>
-                    <button id="btnClearItinerary" class="btn-utility" type="button" title="여행 코스 비우기">
-                        <i class="fa-solid fa-route"></i> 코스 <span id="itineraryCount">0</span>
+                    <button id="btnClearItinerary" class="btn-utility" type="button" title="여행 코스 탭 열기">
+                        <i class="fa-solid fa-route"></i> 코스 탭 <span id="itineraryCount">0</span>
                     </button>
                 </div>
             </section>
@@ -244,6 +244,17 @@
                     <div class="spots-header">
                         <h3><i class="fa-solid fa-wand-magic-sparkles"></i> AI 맞춤 추천 여행지 (<span id="spotsCount">0</span>곳)</h3>
                         <span class="recommendation-tag" id="recHeadline">맞춤 큐레이션 완료</span>
+                    </div>
+                    <div class="workspace-tabs" role="tablist" aria-label="여행지 작업공간">
+                        <button id="tabRecommendations" class="workspace-tab active" type="button" role="tab" aria-selected="true">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> 추천
+                        </button>
+                        <button id="tabSaved" class="workspace-tab" type="button" role="tab" aria-selected="false">
+                            <i class="fa-regular fa-heart"></i> 즐겨찾기·저장
+                        </button>
+                        <button id="tabItinerary" class="workspace-tab" type="button" role="tab" aria-selected="false">
+                            <i class="fa-solid fa-route"></i> 내 코스 <span id="itineraryTabCount">0</span>
+                        </button>
                     </div>
                     <div id="itineraryBar" class="itinerary-bar" aria-live="polite"></div>
                     <div class="spots-container" id="spotsContainer">
